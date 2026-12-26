@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ola Ostlund business card</title>
-<meta name="claude:search" content="A digital business card for Ola Ostlund, founder of Hallsta, set in elegant serif lettering on deep Hallsta blue with a lime accent. It shows his arched portrait, name and title, a button to save his contact, and links to call or email the Hallsta office, open his LinkedIn, visit the Hallsta website and share the card. Also a contact page, vCard page or link-in-bio page.">
+<meta name="claude:search" content="A digital business card for Ola Ostlund, founder of Hallsta, set in elegant serif lettering on deep Hallsta blue with a lime accent. It shows his arched portrait, name and title, a button to save his contact, and links to call or email the Hallsta office, open his LinkedIn, visit the Hallsta website and send his contact file to someone else. Also a contact page, vCard page or link-in-bio page.">
 <meta name="description" content="Ola Ostlund, founder of Hallsta. Hospital planning, project management and inspection in California since 1993.">
 <meta property="og:title" content="Ola Ostlund">
 <meta property="og:description" content="Founder, Hallsta. Hospitals and clinics in California since 1993.">
@@ -63,17 +63,24 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--paper);outline-offs
 <a class="way" href="https://www.linkedin.com/in/ola-ostlund-821aa82/" rel="noopener"><span class="k">LinkedIn</span><span class="v">Ola Ostlund</span></a>
 <a class="way" href="https://www.hallstainc.com/" rel="noopener"><span class="k">Hallsta</span><span class="v">hallstainc.com</span></a>
 </nav>
-<button class="share" id="share" type="button" hidden>Share this card</button>
+<button class="share" id="share" type="button" hidden>Send contact</button>
 </main>
 <script>{
-// The Share button appears only when this script runs. It opens the phone's share sheet, or copies the link where there is none.
-const b = document.getElementById('share'), url = location.href.split(/[?#]/)[0];
-const say = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Share this card'; }, 2400); };
-const copy = async () => { try { await navigator.clipboard.writeText(url); say('Link copied'); } catch { say('Copy the address from your browser'); } };
+// The Send button appears only when this script runs. Where the phone can share files it sends the contact file itself.
+// Elsewhere it shares the file's address, or copies it when there is no share sheet.
+const b = document.getElementById('share'), label = b.textContent;
+const link = new URL('ola-ostlund.vcf', location.href.split(/[?#]/)[0]).href;
+const say = t => { b.textContent = t; setTimeout(() => { b.textContent = label; }, 2400); };
+const copy = async () => { try { await navigator.clipboard.writeText(link); say('Contact link copied'); } catch { say('Use Save contact instead'); } };
+// Fetched ahead of the tap, because a share sheet only opens straight from a tap.
+let card = null;
+fetch('ola-ostlund.vcf').then(r => r.ok ? r.blob() : null)
+  .then(blob => { if (blob) card = new File([blob], 'Ola Ostlund.vcf', { type: 'text/vcard' }); }).catch(() => {});
 b.hidden = false;
 b.onclick = async () => {
   if (!navigator.share) return copy();
-  try { await navigator.share({ title: 'Ola Ostlund', text: 'Ola Ostlund, founder of Hallsta', url }); }
+  const asFile = card && navigator.canShare && navigator.canShare({ files: [card] });
+  try { await navigator.share(asFile ? { files: [card], title: 'Ola Ostlund' } : { title: 'Ola Ostlund', text: 'Contact card for Ola Ostlund, founder of Hallsta', url: link }); }
   catch (e) { if (!e || e.name !== 'AbortError') await copy(); }
 };
 }</script>

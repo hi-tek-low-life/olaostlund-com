@@ -9,7 +9,7 @@
 body{margin:0;padding:28px 20px 48px;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:460px;margin:auto;display:grid;gap:20px}
 h1{margin:0;font-size:30px;line-height:1.1}h2{margin:0 0 4px;font-size:19px}
-p{margin:0}.mute{color:var(--mute);font-size:15px}
+p{margin:0}.mute{color:var(--mute);font-size:15px}.ok{color:var(--ok)}.bad{color:var(--bad)}
 section{display:grid;gap:12px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 label{font-weight:600}
 input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.3 ui-monospace,"SF Mono",Consolas,monospace}
@@ -18,20 +18,31 @@ button{min-height:52px;padding:10px 14px;border:1px solid var(--go);border-radiu
 button.main{background:var(--go);color:var(--goink)}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}
-#status{min-height:1.45em;font-weight:600;overflow-wrap:anywhere}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+#status{min-height:1.45em;font-weight:600;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:16px}li{display:grid;gap:6px}
+.held{font:15px/1.4 ui-monospace,"SF Mono",Consolas,monospace;overflow-wrap:anywhere}
 #qr{justify-self:center;width:220px;height:220px;padding:10px;background:#fff;border-radius:8px}#qr svg{display:block;width:100%;height:100%}
 [hidden]{display:none!important}
 </style></head><body>
 <main>
-<header><h1>Write the card</h1><p class="mute">Puts this site's address on an NFC card or sticker, so that a tap opens it.</p></header>
+<header><h1>Write the card</h1><p class="mute">Puts the site's address on an NFC card or sticker, so that a tap opens it.</p></header>
 
 <section>
 <label for="url">Address to write</label>
 <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
-<p class="mute">This is the site's own address. Change it if you use a short link.</p>
+<p class="mute" id="opens"></p>
+<p class="mute" id="fit"></p>
+<div class="row" id="hererow" hidden><button id="here">Use this page's own address</button></div>
 <div class="row"><button class="main" id="write">Write to card</button><button id="check">Check a card</button><button id="cancel" hidden>Stop</button></div>
 <p id="status" role="status" aria-live="polite"></p>
+<p class="mute">Writing replaces what a card held. This page reads the card first and keeps what it finds below.</p>
 <p class="mute" id="cant" hidden>This browser cannot write NFC cards. Writing from a web page works in Chrome on an Android phone. On an iPhone, the free app NFC Tools does the same job: choose Write, add a record, pick URL, and paste the address above.</p>
+</section>
+
+<section id="pastbox" hidden>
+<h2>What cards held</h2>
+<p class="mute">Kept from the last five cards read here, in case one needs its old address back. Only a web address can be put back.</p>
+<ul id="past"></ul>
 </section>
 
 <section>
@@ -41,26 +52,78 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <p class="mute" id="qrnote" hidden>Point another phone's camera at this code to open the address.</p>
 </section>
 
-<p class="mute">Works with NFC cards and stickers, such as NTAG213, NTAG215 and NTAG216. Older 125 kHz RFID fobs and door cards hold only an ID number, so they cannot carry a web address.</p>
+<p class="mute">Works with NFC cards and stickers: the small MIFARE Ultralight kind, and NTAG213, NTAG215 and NTAG216. Older 125 kHz RFID fobs and door cards hold only an ID number, so they cannot carry a web address.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>{
 const $ = i => document.getElementById(i);
-const site = new URL('.', location.href); site.search = ''; site.hash = '';
-$('url').value = site.href;
+const HOME = 'https://olaostlund.com/';                           // what the card should open: short enough for the smallest cards
+const here = new URL('.', location.href); here.search = ''; here.hash = '';
+$('url').value = HOME;
 
 const status = (text, kind = '') => { $('status').textContent = text; $('status').className = kind; };
-// The address in the box, or null (with a message) when it is not a web address
-const address = () => { try { const u = new URL($('url').value.trim()); if (!/^https?:$/.test(u.protocol)) throw 0; return u.href; }
-  catch { status('That is not a web address. It should start with https://', 'bad'); $('url').focus(); return null; } };
+// The address in the box as a card would get it, or null when it is not a web address
+const parse = () => { try { const u = new URL($('url').value.trim()); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+const address = () => { const url = parse(); if (!url) { status('That is not a web address. It should start with https://', 'bad'); $('url').focus(); } return url; };
+
+// ---------- will it fit, and does it open ----------
+// The message a card stores for a web address: 4 bytes of header, 1 that stands for the https:// part, then the rest of the address
+const START = ['https://www.', 'http://www.', 'https://', 'http://'];
+const size = url => { const rest = new TextEncoder().encode(url.slice(START.find(s => url.startsWith(s)).length)).length + 1; return rest + (rest > 255 ? 7 : 4); };
+const fits = n => 'On a card this address takes ' + n + ' bytes' + (
+  n < 46 ? '. It fits every card, even the smallest kind, which has room for 46.'
+  : n === 46 ? ', all the room the smallest kind of card has. A shorter address is safer.'
+  : n <= 137 ? '. That is too long for the smallest kind of card, which has room for 46. NTAG213 cards and larger are fine.'
+  : '. That is too long for an NTAG213 card. Use a shorter address, or an NTAG215 or NTAG216 card.');
+// Asks the address for its front page. This site's front page carries the word OLA_SWITCH, so finding it means the address leads here.
+// Only the site's own addresses are asked: any other address would mean calling on a stranger every time the box changes.
+const OWN = [new URL(HOME).hostname, 'www.' + new URL(HOME).hostname, here.hostname];
+const soon = () => { const c = new AbortController(); setTimeout(() => c.abort(), 8000); return c.signal; };
+const looksUp = async url => {
+  try { const r = await fetch(url, {cache: 'no-store', signal: soon()}); if (r.ok && (await r.text()).includes('OLA_SWITCH')) return 'ours'; } catch {}
+  try { await fetch(url, {mode: 'no-cors', cache: 'no-store', signal: soon()}); return 'other'; } catch { return 'dead'; } };
+const verdict = {
+  ours: ['This address opens the site. Checked just now.', 'ok'],
+  other: ['This address answers, but this page could not see the site there. Open it yourself before you write a card.', ''],
+  dead: ['This address does not open yet. A card written now would lead nowhere until it does.', 'bad'] };
+let seen = {}, turn = 0, timer = 0;                                // the last verdict, and which check is the newest
+const drawQr = () => { let ok = false;
+  try { const url = parse(); if (!url) throw 0; const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true}); ok = true; } catch {}
+  $('qr').hidden = $('qrnote').hidden = !ok; };
+const changed = () => { drawQr(); const url = parse(), mine = ++turn; clearTimeout(timer); seen = {};
+  $('fit').textContent = url ? fits(size(url)) : ''; $('hererow').hidden = true; $('opens').className = 'mute';
+  $('opens').textContent = !url ? '' : OWN.includes(new URL(url).hostname) ? 'Checking whether this address opens.' : "This page checks only the site's own addresses. Open this one yourself before you write a card.";
+  if (url && OWN.includes(new URL(url).hostname)) timer = setTimeout(async () => { const state = await looksUp(url); if (mine !== turn) return;
+    const [words, kind] = verdict[state] || ['', '']; seen = {url, state};
+    $('opens').className = 'mute ' + kind; $('opens').textContent = words;
+    $('hererow').hidden = !words || state === 'ours' || url === here.href || !/^https?:$/.test(here.protocol); }, 500); };
+$('here').onclick = () => { $('url').value = here.href; changed(); };
+
+// ---------- what cards held before they were written ----------
+const KEY = 'ola-card-before';
+let past = []; try { const saved = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(saved)) past = saved.filter(p => p && Array.isArray(p.held)); } catch {}
+const el = (tag, words, cls) => { const e = document.createElement(tag); e.textContent = words; if (cls) e.className = cls; return e; };   // what a card held goes in as plain text, never as markup
+const others = n => n + ' other record' + (n > 1 ? 's' : '') + ' this page cannot show';
+const showPast = () => { $('pastbox').hidden = !past.length;
+  $('past').replaceChildren(...past.map(p => { const li = document.createElement('li');
+    li.append(el('p', p.held.join(', ') || others(p.extra).replace(' other', ''), 'held'),
+              el('p', 'Read ' + new Date(p.at).toLocaleString() + (p.held.length && p.extra ? ', along with ' + others(p.extra) : ''), 'mute'));
+    if (p.only) { const b = el('button', 'Put this address in the box'); li.append(b);
+      b.onclick = () => { $('url').value = p.only; changed(); status('The old address is in the box. Press Write to card to put it back.'); $('url').scrollIntoView({block: 'center'}); }; }
+    return li; })); };
+const keep = was => { if (!was.held.length && !was.extra) return;                                       // an empty card: nothing to keep
+  if (past[0] && past[0].held.join('\n') === was.held.join('\n') && past[0].extra === was.extra) return;   // the same card again
+  past = [{at: new Date().toISOString(), ...was}, ...past].slice(0, 5);
+  try { localStorage.setItem(KEY, JSON.stringify(past)); } catch {} showPast(); };
+showPast();
 
 // ---------- NFC: Chrome on Android only ----------
 const why = e => ({
   NotAllowedError: 'NFC permission was not given. Allow NFC for this site in Chrome, then try again.',
   NotSupportedError: 'This card cannot hold a web address, or this phone has no NFC.',
   NotReadableError: 'NFC is switched off. Turn it on in the phone settings, then try again.',
-  NetworkError: 'The card moved away too soon. Hold it still against the back of the phone and try again.',
+  NetworkError: 'The write did not go through. The card may have moved away too soon, be locked against writing, or be too small for this address. Hold it still and try again.',
   InvalidStateError: 'Another NFC job is still running. Wait a moment and try again.'
 })[e.name] || 'It did not work: ' + e.message;
 let job = null;                                                   // the write or check in progress
@@ -68,24 +131,33 @@ const begin = () => { job = new AbortController(); $('write').disabled = $('chec
 const end = () => { job = null; $('write').disabled = $('check').disabled = false; $('cancel').hidden = true; };
 $('cancel').onclick = () => { if (job) job.abort(); end(); status('Stopped.'); };
 
-$('write').onclick = async () => { const url = address(); if (!url) return;
-  const mine = begin(); status('Hold the card flat against the back of the phone.');
-  try { await new NDEFReader().write({records: [{recordType: 'url', data: url}]}, {overwrite: true, signal: mine.signal});
-    status('Written. A tap of this card now opens ' + url, 'ok'); }
-  catch (e) { if (e.name !== 'AbortError') status(why(e), 'bad'); }
-  if (job === mine) end(); };
-
 const text = r => { try { return new TextDecoder(r.encoding || 'utf-8').decode(r.data); } catch { return ''; } };
+// What a card holds: its web addresses and notes, a count of anything else, and the address itself when that is all there is
+const read = message => { const all = [...message.records].filter(r => r.recordType !== 'empty'), held = all.filter(r => ['url', 'absolute-url', 'text'].includes(r.recordType)).map(text).filter(Boolean);
+  return {held, extra: all.length - held.length, only: all.length === 1 && all[0].recordType !== 'text' && /^https?:\/\//.test(held[0] || '') ? held[0] : null}; };
+
+// The card is read first and written second, in the same tap, so that what it held is kept before the new address replaces it
+$('write').onclick = async () => { const url = address(); if (!url) return;
+  const mine = begin(), reader = new NDEFReader(); let got = false; status('Hold the card flat against the back of the phone.');
+  reader.onreadingerror = () => { if (!got) status('That card could not be read, so nothing was written to it. Hold it still and try again, or press Stop.', 'bad'); };
+  reader.onreading = async ({message}) => { if (got) return; got = true; const was = read(message);
+    if (was.only === url) status('This card already opens ' + url + ' Nothing was changed.', 'ok');
+    else { keep(was); status('Read. Now writing: keep the card on the phone, or tap it again.');
+      try { await reader.write({records: [{recordType: 'url', data: url}]}, {overwrite: true, signal: mine.signal});
+        status('Written. A tap of this card ' + (seen.url === url && seen.state === 'dead' ? 'will open ' + url + ' once that address works.' : 'now opens ' + url), 'ok'); }
+      catch (e) { if (e.name === 'AbortError') return; status(why(e), 'bad'); } }
+    mine.abort(); if (job === mine) end(); };
+  try { await reader.scan({signal: mine.signal}); }
+  catch (e) { if (e.name !== 'AbortError') status(why(e), 'bad'); if (job === mine) end(); } };
+
 $('check').onclick = async () => { const url = address(); if (!url) return;
-  const mine = begin(); status('Hold a card against the back of the phone.');
-  try { const reader = new NDEFReader();
-    reader.onreadingerror = () => status('That card could not be read. It may be blank, or not an NFC card. Try another, or press Stop.', 'bad');
-    reader.onreading = ({message}) => { const held = [...message.records].filter(r => r.recordType === 'url' || r.recordType === 'absolute-url' || r.recordType === 'text').map(text).filter(Boolean);
-      if (held.includes(url)) status('This card opens ' + url + ' It matches.', 'ok');
-      else if (held.length) status('This card holds ' + held.join(', ') + ' That is not the address above.', 'bad');
-      else status('This card holds no web address.', 'bad');
-      mine.abort(); if (job === mine) end(); };
-    await reader.scan({signal: mine.signal}); }
+  const mine = begin(), reader = new NDEFReader(); status('Hold a card against the back of the phone.');
+  reader.onreadingerror = () => status('That card could not be read. It may be blank, or not an NFC card. Try another, or press Stop.', 'bad');
+  reader.onreading = ({message}) => { const was = read(message);
+    if (was.held.includes(url)) status('This card opens ' + url + ' It matches.', 'ok');
+    else { keep(was); status(was.held.length ? 'This card holds ' + was.held.join(', ') + ' That is not the address above.' : 'This card holds no web address.', 'bad'); }
+    mine.abort(); if (job === mine) end(); };
+  try { await reader.scan({signal: mine.signal}); }
   catch (e) { if (e.name !== 'AbortError') status(why(e), 'bad'); if (job === mine) end(); } };
 
 if (!('NDEFReader' in window)) { $('write').disabled = $('check').disabled = true; $('cant').hidden = false; }
@@ -94,9 +166,6 @@ if (!('NDEFReader' in window)) { $('write').disabled = $('check').disabled = tru
 $('copy').onclick = async () => { const url = address(); if (!url) return;
   try { await navigator.clipboard.writeText(url); status('Copied.', 'ok'); } catch { $('url').select(); status('Select the address and copy it by hand.'); } };
 if (navigator.share) { $('share').hidden = false; $('share').onclick = () => { const url = address(); if (url) navigator.share({url}).catch(() => {}); }; }
-const drawQr = () => { let ok = false;
-  try { const u = new URL($('url').value.trim()), q = qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true}); ok = true; } catch {}
-  $('qr').hidden = $('qrnote').hidden = !ok; };
-$('url').oninput = drawQr; drawQr();
+$('url').oninput = changed; changed();
 }</script>
 </body></html>
