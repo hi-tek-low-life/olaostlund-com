@@ -33,13 +33,13 @@ button{min-height:46px;padding:4px 8px;background:#c3c3c3;border:3px outset #fff
 <div id="log" role="log" aria-label="Computer"></div>
 <div class="cmd"><button id="wobble">Hat wobble</button><button id="more">Add another Ola</button><button id="fast">Faster</button><button id="music">Music</button><button id="dayoff">Give Ola the day off</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="photo.js"></script><script src="confetti.js"></script><script>{
+<script src="photo.js"></script><script src="ola-hd.js"></script><script src="confetti.js"></script><script>{
 const $=i=>document.getElementById(i),T=THREE,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say=(...lines)=>{for(const l of lines){const d=document.createElement('div');d.textContent=l;$('log').append(d)}while($('log').children.length>8)$('log').firstChild.remove()};
 let toastT;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4200)};
 say('> _');
-const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.domElement.className='three';ren.domElement.setAttribute('role','img');ren.domElement.setAttribute('aria-label','Ola dancing on a turntable in a white jumpsuit and a gold hard hat, rotating a full 360 degrees');$('word').after(ren.domElement);
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200);
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.domElement.className='three';ren.domElement.setAttribute('role','img');ren.domElement.setAttribute('aria-label','Two Olas dancing side by side on turntables that rotate a full 360 degrees: a cartoon Ola in a white jumpsuit and gold hard hat, and a lifelike Ola in his work jacket');$('word').after(ren.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200);ren.autoClear=false;      // each frame draws two scenes, one over the other: the cartoon Olas, then the lifelike one
 scene.add(new T.HemisphereLight(0xffffff,0xff66cc,.75));const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(4,8,9);scene.add(sun);
 const mat=(c,s=30)=>new T.MeshPhongMaterial({color:c,shininess:s}),M={suit:mat(0xffffff,60),gold:mat(0xffbf1f,120),skin:mat(0xe0a184),lime:mat(0xc8ff00),red:mat(0xff1f5a,80),black:mat(0x151515),grey:mat(0xdddddd,100),board:mat(0x8a5a2b)};
 const add=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},piv=(p,x,y,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
@@ -54,7 +54,7 @@ const front=()=>face(g=>{outline(g);g.strokeStyle='#fff';g.lineWidth=12;g.stroke
 const back=()=>face(g=>{card(g);g.fillStyle='#3a2408';g.textAlign='center';g.font='46px VT323,monospace';g.fillText('BACK OF',227,140);g.fillText('OLA',227,176);g.font='27px VT323,monospace';g.fillText('(also passed)',227,212)});
 const flat=t=>new T.MeshBasicMaterial({map:t,alphaTest:.5});
 const label=(txt,bg,fg,w=256,h=128)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=h*.7;do{g.font=(s-=4)+'px "Bowlby One",Impact,sans-serif'}while(g.measureText(txt).width>w*.88);g.fillText(txt,w/2,h/2+4);return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})};
-let faces;const olas=[];
+let faces,hd=null;const olas=[];      // hd: the lifelike Ola, built by ola-hd.js in a scene of his own so that each kind keeps its own lamps
 const build=()=>{
   const o=new T.Group(),q={o};
   add(o,cyl(1.75,1.9,.3),M.red,0,-.15);add(o,cyl(1.6,1.6,.06),M.gold,0,.02);
@@ -82,29 +82,39 @@ const build=()=>{
   scene.add(o);olas.push(q);layout();
 };
 let W=0,H=0;
-const layout=()=>{const n=olas.length||1;olas.forEach((q,i)=>{const s=i%2?1:-1,k=Math.ceil(i/2);q.o.position.set(s*k*3.7,0,-k*1.6)});
-  W=$('scene').clientWidth;H=$('scene').clientHeight;if(!W||!H)return;ren.setSize(W,H,false);cam.aspect=W/H;const f=Math.tan(cam.fov*Math.PI/360),w=5.6+(n-1)*3.2;cam.position.set(0,4.6,Math.max(10.5/2/f,w/2/f/cam.aspect)+1);cam.lookAt(0,4.25,0);cam.updateProjectionMatrix()};
+// The first two stand side by side at the front; the rest fan out behind them, left then right. The camera frames whoever is there.
+const layout=()=>{const n=olas.length;let lo=0,hi=0;olas.forEach((q,i)=>{const d=i%2?1:-1,k=i>>1,x=n<2?0:d*(1.9+k*3.6),z=-k*1.6;for(const g of[q.o,q.base])if(g){g.position.x=x;g.position.z=z}lo=Math.min(lo,x);hi=Math.max(hi,x)});
+  W=$('scene').clientWidth;H=$('scene').clientHeight;if(!W||!H)return;ren.setSize(W,H,false);cam.aspect=W/H;const f=Math.tan(cam.fov*Math.PI/360),w=5.6+hi-lo,x=(lo+hi)/2;cam.position.set(x,4.6,Math.max(10.5/2/f,w/2/f/cam.aspect)+1);cam.lookAt(x,4.25,0);cam.updateProjectionMatrix()};
 let speed=1.25,ang=0,t=0,last=0,wob=0,drag=null,zoom=0,bye=0;
 const frame=now=>{const dt=Math.min((now-last)/1000,.05);last=now;
   if(!still){t+=dt*(.8+speed*.35);if(drag===null)ang+=dt*speed}
   wob=Math.max(0,wob-dt*.22);zoom=Math.min(1,zoom+dt*1.1);if(bye)bye+=dt;
   olas.forEach((q,i)=>{const b=t*5+i*.7,s=Math.sin(b),c=Math.cos(b),e=still?1:1-Math.pow(1-zoom,3);
-    q.o.rotation.y=ang*(i%2?-1:1)+i*.5;q.o.scale.setScalar(Math.max(.01,i?1:e));q.o.position.y=bye?Math.pow(bye,3)*1.6:0;
+    const turn=ang*(i%2?-1:1)+i*.5,big=Math.max(.01,i<2?e:1),up=bye?Math.pow(bye,3)*1.6:0;
+    if(q.man){ // the lifelike Ola keeps his feet together: a bounce, a sway, elbows pumping, a nod
+      q.o.position.y=.05+up;q.base.position.y=up;q.base.scale.setScalar(big);q.man.scale.setScalar(1.1*big);q.man.rotation.y=turn+s*.13;q.man.rotation.z=s*.045;q.man.position.y=Math.abs(c)*.08;
+      q.arms.forEach(({s:d,upper,lower})=>{const p=d*s;upper.rotation.x=-.32-.26*p;upper.rotation.z=d*(.16+.05*c);lower.rotation.x=-1.15-.3*p});
+      q.neck.rotation.z=Math.sin(b+.9)*.06;q.neck.rotation.x=.05*c;return}
+    q.o.rotation.y=turn;q.o.scale.setScalar(big);q.o.position.y=up;
     q.hips.position.set(s*.22,2.55+Math.abs(c)*.1,0);q.hips.rotation.z=s*.14;q.torso.rotation.z=-s*.24;q.torso.rotation.y=c*.18;
     q.legs.forEach(({l,k,s:d})=>{const u=Math.max(0,d*c);l.rotation.x=-u*.6;l.rotation.z=d*.1-s*.14;k.rotation.x=u*.9});
     q.arms.forEach(({a,e:el,s:d})=>{if(d>0){a.rotation.z=1.75+s*.85;el.rotation.z=.25+s*.2}else{a.rotation.z=-.75+c*.35;el.rotation.x=-1+s*.5}});
     q.head.rotation.z=Math.sin(b+.9)*.13;q.head.position.y=2.05+Math.abs(s)*.08;q.cape.rotation.x=.16+Math.abs(c)*.22;
     q.hat.rotation.z=.06+Math.sin(t*19)*.32*wob;q.hat.rotation.x=Math.cos(t*16)*.2*wob;q.hat.position.y=2.2+Math.abs(Math.sin(t*9))*.8*wob});
-  ren.render(scene,cam);requestAnimationFrame(frame)};
+  ren.clear();ren.outputEncoding=T.LinearEncoding;ren.render(scene,cam);if(hd){ren.outputEncoding=T.sRGBEncoding;ren.render(hd.scene,cam)}requestAnimationFrame(frame)};
 const el=ren.domElement;el.onpointerdown=e=>{drag=e.clientX;el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(drag!==null){ang+=(e.clientX-drag)*.012;drag=e.clientX}};el.onpointerup=el.onpointercancel=()=>{drag=null};
 const colors=['#ff0','#0ff','#f0f','#c8ff00','#ff1f5a','#fff'],boom=n=>{confetti.burst({n,colors,shape:'pixel'});setTimeout(()=>confetti.rain({n:n*.6|0,colors}),400)};
 const cmds=['wobble','more','fast','music','dayoff'];cmds.forEach(i=>$(i).disabled=true);
 const ready=new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=OLA_PHOTO});
-$('go').onclick=async()=>{await Promise.all([ready,document.fonts.load('30px "Bowlby One"'),document.fonts.load('30px VT323')].map(p=>p.catch(()=>0)));
-  faces={front:front(),back:back(),card:face(card)};build();$('start').hidden=true;cmds.forEach(i=>$(i).disabled=false);
+// The lifelike Ola takes a moment to build, so he is made while the start screen is up. If that fails, the show goes on without him.
+const hdReady=ready.then(()=>new Promise(ok=>setTimeout(()=>{try{hd=olaHD(T,ren,img)}catch(e){console.error(e)}ok()},50))).catch(()=>0);
+$('go').onclick=async()=>{await Promise.all([ready,hdReady,document.fonts.load('30px "Bowlby One"'),document.fonts.load('30px VT323')].map(p=>p.catch(()=>0)));
+  faces={front:front(),back:back(),card:face(card)};build();
+  if(hd){const base=new T.Group();add(base,cyl(1.75,1.9,.3),M.red,0,-.15);add(base,cyl(1.6,1.6,.06),M.gold,0,.02);scene.add(base);olas.push({o:hd.rig,base,man:hd.man,arms:hd.arms,neck:hd.neck});layout()}
+  $('start').hidden=true;cmds.forEach(i=>$(i).disabled=false);
   say('> Computer, load up Ola.','OK. Ola engaged.');toast('20 great years, Ola!');boom(180);last=performance.now();requestAnimationFrame(frame)};
 $('wobble').onclick=()=>{wob=1;say('> Give me a hat wobble.','OK. Wobbling to code.')};
-$('more').onclick=()=>{if(olas.length>=5){say('> Add another Ola.','DENIED. Exceeds maximum occupancy.');toast('Exceeds maximum occupancy');return}build();say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
+$('more').onclick=()=>{if(olas.length>=(hd?6:5)){say('> Add another Ola.','DENIED. Exceeds maximum occupancy.');toast('Exceeds maximum occupancy');return}build();say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
 $('fast').onclick=()=>{speed=speed>8?1.25:speed*1.8;say('> Faster.',speed===1.25?'Ola has been asked to slow down.':'OK. This is not in the approved plans.')};
 const no=['ERROR. Ola does not know how to do that.','ERROR. Ola is checking your ceiling tiles.','ERROR. Day off failed inspection.'],ask=['Give Ola the day off (try again)','Give Ola the day off (please)','Give Ola the day off (we insist)'];let tries=0;
 $('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearTimeout(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);setTimeout(()=>$('fade').classList.add('on'),2000);setTimeout(()=>{location.href='mix.html#from-camp'},3900);return}
