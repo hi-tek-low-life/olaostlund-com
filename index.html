@@ -120,8 +120,12 @@ $('more').onclick=()=>{if(olas.length>=(hd?6:5)){say('> Add another Ola.','DENIE
   const n=olas.length;hd&&(n%4===1||n%4===2)?buildHD():build();      // the kinds take turns, so each row has one of each
   say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
 $('fast').onclick=()=>{speed=speed>8?1.25:speed*1.8;say('> Faster.',speed===1.25?'Ola has been asked to slow down.':'OK. This is not in the approved plans.')};
+// The thank-you page (mix.html) is switched off until its wording is settled, so the show fades to the card's blue, marks this phone as done and opens the card.
+// To bring it back, make THANKS true: the show then ends on mix.html, which marks the phone as done itself once its end is reached.
+const THANKS=false;
 const no=['ERROR. Ola does not know how to do that.','ERROR. Ola is checking your ceiling tiles.','ERROR. Day off failed inspection.'],ask=['Give Ola the day off (try again)','Give Ola the day off (please)','Give Ola the day off (we insist)'];let tries=0;
-$('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearTimeout(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);setTimeout(()=>$('fade').classList.add('on'),2000);setTimeout(()=>{location.href='mix.html#from-camp'},3900);return}
+$('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearTimeout(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);if(!THANKS)$('fade').style.background='#0f2530';setTimeout(()=>$('fade').classList.add('on'),2000);
+    setTimeout(()=>{if(!THANKS)try{localStorage.setItem('ola-show-done','1')}catch{}location.href=THANKS?'mix.html#from-camp':'card/'},3900);return}
   const m=no[tries];$('dayoff').textContent=ask[tries++];say('> Give Ola the day off.',m);toast(m);wob=1;speed=Math.min(speed*1.25,9);boom(120)};
 let ac,loop,step=0;const note=(f,d,type,v,to)=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)};
 $('music').onclick=()=>{if(loop){clearTimeout(loop);loop=0;$('music').textContent='Music';say('> Stop the music.','OK. Ola hears it anyway.');return}
