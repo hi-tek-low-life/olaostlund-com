@@ -33,6 +33,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:16px}li{display:grid;gap:
 <p class="mute" id="opens"></p>
 <p class="mute" id="fit"></p>
 <div class="row" id="hererow" hidden><button id="here">Use this page's own address</button></div>
+<p class="mute">Press the button first, then bring the card to the back of the phone. A card that touches the phone sooner opens its own link in another tab.</p>
 <div class="row"><button class="main" id="write">Write to card</button><button id="check">Check a card</button><button id="cancel" hidden>Stop</button></div>
 <p id="status" role="status" aria-live="polite"></p>
 <p class="mute">Writing replaces what a card held. This page reads the card first and keeps what it finds below.</p>
@@ -127,6 +128,8 @@ const why = e => ({
   InvalidStateError: 'Another NFC job is still running. Wait a moment and try again.'
 })[e.name] || 'It did not work: ' + e.message;
 let job = null;                                                   // the write or check in progress
+let refused = 0;                                                  // writes that failed straight after the card was read
+const LOCKED = 'The card was read, but it refused the write again. It is most likely locked against writing: some cards are, even when they say they can be written. Use a blank NFC card or sticker instead.';
 const begin = () => { job = new AbortController(); $('write').disabled = $('check').disabled = true; $('cancel').hidden = false; return job; };
 const end = () => { job = null; $('write').disabled = $('check').disabled = false; $('cancel').hidden = true; };
 $('cancel').onclick = () => { if (job) job.abort(); end(); status('Stopped.'); };
@@ -144,8 +147,8 @@ $('write').onclick = async () => { const url = address(); if (!url) return;
     if (was.only === url) status('This card already opens ' + url + ' Nothing was changed.', 'ok');
     else { keep(was); status('Read. Now writing: keep the card on the phone, or tap it again.');
       try { await reader.write({records: [{recordType: 'url', data: url}]}, {overwrite: true, signal: mine.signal});
-        status('Written. A tap of this card ' + (seen.url === url && seen.state === 'dead' ? 'will open ' + url + ' once that address works.' : 'now opens ' + url), 'ok'); }
-      catch (e) { if (e.name === 'AbortError') return; status(why(e), 'bad'); } }
+        refused = 0; status('Written. A tap of this card ' + (seen.url === url && seen.state === 'dead' ? 'will open ' + url + ' once that address works.' : 'now opens ' + url), 'ok'); }
+      catch (e) { if (e.name === 'AbortError') return; status(e.name === 'NetworkError' && ++refused > 1 ? LOCKED : why(e), 'bad'); } }
     mine.abort(); if (job === mine) end(); };
   try { await reader.scan({signal: mine.signal}); }
   catch (e) { if (e.name !== 'AbortError') status(why(e), 'bad'); if (job === mine) end(); } };
