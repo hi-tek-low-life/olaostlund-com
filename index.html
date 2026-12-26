@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OLA 360</title>
+<meta name="robots" content="noindex">
+<script src="switch.js"></script>
+<script>
+// One address, two lives: the anniversary show first, the business card after. The date lives in switch.js.
+// A phone that has watched the show to the end goes straight to the card. Add ?show to play it anyway, or ?card to skip it.
+{ const q = new URLSearchParams(location.search); let seen = false; try { seen = localStorage.getItem('ola-show-done') === '1'; } catch {}
+  const over = Date.now() >= Date.parse((window.OLA_SWITCH || {}).showEnds);          // false when no date is set
+  if (!q.has('show') && (q.has('card') || seen || over)) location.replace('card/'); }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=VT323&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#008080;color:#000;font:22px/1.15 VT323,monospace;padding:10px}
+.win{height:100%;max-width:1000px;margin:auto;display:flex;flex-direction:column;background:#c3c3c3;border:3px outset #fff;padding:3px}
+.bar{background:linear-gradient(90deg,#000082,#c0f);color:#fff;padding:4px 10px;font-size:24px}
+#scene{position:relative;flex:1;min-height:0;overflow:hidden;border:3px inset #fff;background:linear-gradient(#2b006e,#ff2fa8 48%,#ffd23b 61%,#1a0050 61.3%,#5a00b8)}
+#scene::before{content:"";position:absolute;left:-60%;right:-60%;top:61%;height:80%;background:repeating-linear-gradient(90deg,#0ff 0 2px,transparent 2px 60px),repeating-linear-gradient(#0ff 0 2px,transparent 2px 44px);transform:perspective(260px) rotateX(58deg);transform-origin:50% 0;opacity:.75}
+#word{position:absolute;inset:3% 0 auto;text-align:center;font:clamp(70px,22vw,190px)/.9 "Bowlby One",Impact,sans-serif;color:#ff0;text-shadow:3px 3px 0 #f60,6px 6px 0 #f00,9px 9px 0 #808,12px 12px 0 #206;transform:skewY(-5deg)}
+canvas.three{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}
+#toast{position:absolute;left:0;right:0;bottom:10px;margin:auto;width:fit-content;max-width:94%;padding:4px 12px;background:#ff0;border:3px solid #000;text-align:center;font-size:24px}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#3f3;padding:20px;text-align:center;font-size:28px}#start[hidden]{display:none}#start div{display:grid;gap:22px;justify-items:center}
+#log{height:78px;font-size:min(22px,calc((100vw - 58px)/16.8 - 1.25px));overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;background:#000;color:#3f3;padding:5px 10px;border:3px inset #fff;margin:3px 0}#log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd{display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+button{min-height:46px;padding:4px 8px;background:#c3c3c3;border:3px outset #fff;color:#000;font:22px/1 VT323,monospace;cursor:pointer}button:active{border-style:inset}button:disabled{color:#666}
+#fade{position:fixed;inset:0;z-index:120;background:#2f0412;opacity:0;pointer-events:none;transition:opacity 1.6s}#fade.on{opacity:1}
+#dayoff{background:#ff0;grid-column:1/-1}#start button{font-size:28px;padding:12px 22px}:focus-visible{outline:2px dotted #000;outline-offset:-7px}
+</style></head><body><div id="fade"></div><div class="win"><div class="bar">OLA_360.EXE</div>
+<div id="scene"><div id="word" aria-hidden="true">OLA</div><div id="toast" hidden></div>
+<div id="start"><div><span>HALLSTA MAINFRAME READY</span><button id="go">"Computer, load up Ola."</button></div></div></div>
+<div id="log" role="log" aria-label="Computer"></div>
+<div class="cmd"><button id="wobble">Hat wobble</button><button id="more">Add another Ola</button><button id="fast">Faster</button><button id="music">Music</button><button id="dayoff">Give Ola the day off</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="photo.js"></script><script src="confetti.js"></script><script>{
+const $=i=>document.getElementById(i),T=THREE,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say=(...lines)=>{for(const l of lines){const d=document.createElement('div');d.textContent=l;$('log').append(d)}while($('log').children.length>8)$('log').firstChild.remove()};
+let toastT;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4200)};
+say('> _');
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.domElement.className='three';ren.domElement.setAttribute('role','img');ren.domElement.setAttribute('aria-label','Ola dancing on a turntable in a white jumpsuit and a gold hard hat, rotating a full 360 degrees');$('word').after(ren.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200);
+scene.add(new T.HemisphereLight(0xffffff,0xff66cc,.75));const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(4,8,9);scene.add(sun);
+const mat=(c,s=30)=>new T.MeshPhongMaterial({color:c,shininess:s}),M={suit:mat(0xffffff,60),gold:mat(0xffbf1f,120),skin:mat(0xe0a184),lime:mat(0xc8ff00),red:mat(0xff1f5a,80),black:mat(0x151515),grey:mat(0xdddddd,100),board:mat(0x8a5a2b)};
+const add=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},piv=(p,x,y,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,20),ball=r=>new T.SphereGeometry(r,20,14),box=(x,y,z)=>new T.BoxGeometry(x,y,z);
+// The head: the photo cut out like a cardboard standee, with a plain back
+const P=[[126,105],[128,75],[137,42],[162,16],[200,3],[245,3],[285,16],[311,44],[322,80],[323,120],[331,150],[329,184],[318,210],[306,238],[286,266],[256,286],[226,288],[198,274],[176,247],[162,224],[151,222],[144,195],[140,168],[130,140]];
+const outline=g=>{g.beginPath();P.forEach((p,i)=>{const n=P[(i+1)%P.length],x=(p[0]+n[0])/2,y=(p[1]+n[1])/2;i?g.quadraticCurveTo(p[0],p[1],x,y):g.moveTo(x,y)});const n=P[1];g.quadraticCurveTo(P[0][0],P[0][1],(P[0][0]+n[0])/2,(P[0][1]+n[1])/2);g.closePath()};
+const face=(paint)=>{const c=document.createElement('canvas');c.width=780;c.height=930;const g=c.getContext('2d');g.scale(3,3);g.translate(-97,10);g.lineJoin='round';paint(g);const t=new T.CanvasTexture(c);t.anisotropy=8;return t};
+const card=g=>{outline(g);g.fillStyle=g.strokeStyle='#b98a52';g.lineWidth=12;g.fill();g.stroke()};
+const img=new Image();
+const front=()=>face(g=>{outline(g);g.strokeStyle='#fff';g.lineWidth=12;g.stroke();g.save();outline(g);g.clip();g.drawImage(img,0,0);g.restore()});
+const back=()=>face(g=>{card(g);g.fillStyle='#3a2408';g.textAlign='center';g.font='46px VT323,monospace';g.fillText('BACK OF',227,140);g.fillText('OLA',227,176);g.font='27px VT323,monospace';g.fillText('(also passed)',227,212)});
+const flat=t=>new T.MeshBasicMaterial({map:t,alphaTest:.5});
+const label=(txt,bg,fg,w=256,h=128)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=h*.7;do{g.font=(s-=4)+'px "Bowlby One",Impact,sans-serif'}while(g.measureText(txt).width>w*.88);g.fillText(txt,w/2,h/2+4);return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})};
+let faces;const olas=[];
+const build=()=>{
+  const o=new T.Group(),q={o};
+  add(o,cyl(1.75,1.9,.3),M.red,0,-.15);add(o,cyl(1.6,1.6,.06),M.gold,0,.02);
+  const hips=q.hips=piv(o,0,2.55);
+  add(hips,ball(.72),M.suit).scale.set(1,.55,.72);
+  q.legs=[-1,1].map(s=>{const l=piv(hips,s*.36,-.1);add(l,cyl(.33,.27,1.2),M.suit,0,-.6);const k=piv(l,0,-1.15);add(k,cyl(.26,.62,1.05),M.suit,0,-.5);add(k,cyl(.63,.66,.12),M.gold,0,-1);add(k,box(.5,.24,.85),M.red,0,-1.15,.16);return{l,k,s}});
+  const t=q.torso=piv(hips,0,.15);
+  const chest=add(t,cyl(.98,.66,1.75),M.suit,0,.95);chest.scale.z=.62;
+  const belt=add(t,cyl(.74,.74,.3),M.gold,0,.08);belt.scale.z=.7;
+  add(t,new T.PlaneGeometry(.72,.42),q.buckle=label('IOR','#ffbf1f','#5a0030'),0,.08,.54);
+  const v=add(t,new T.CircleGeometry(.52,3,Math.PI/6+Math.PI/3),M.skin,0,1.5,.6);v.rotation.x=-.12;
+  for(let i=0;i<14;i++){const a=i/13;for(const s of[-1,1])add(t,ball(.055),i%2?M.red:M.gold,s*(.12+.62*a),.55+1.2*a,.44+.13*a)}
+  for(const s of[-1,1]){const c=add(t,box(.1,.62,.5),M.suit,s*.46,1.95,.05);c.rotation.z=-s*.35;add(t,ball(.4),M.suit,s*.95,1.6).scale.set(1,.85,.9)}
+  add(t,cyl(.25,.32,.5),M.skin,0,2);
+  q.cape=piv(t,0,1.75,-.6);add(q.cape,box(2,2.5,.06),M.lime,0,-1.25);for(const y of[-.35,-2.1])add(q.cape,box(2.02,.2,.08),M.grey,0,y);
+  const sg=add(q.cape,new T.PlaneGeometry(1.7,.85),label('PASSED','#c8ff00','#d0004a'),0,-1.22,-.05);sg.rotation.y=Math.PI;
+  q.arms=[-1,1].map(s=>{const a=piv(t,s*1.02,1.62);add(a,cyl(.27,.24,.95),M.suit,0,-.45);const e=piv(a,0,-.9);add(e,ball(.24),M.suit);add(e,cyl(.22,.46,.85),M.suit,0,-.42);add(e,cyl(.47,.47,.08),M.gold,0,-.84);add(e,ball(.24),M.skin,0,-1.02);
+    if(s<0){const b=piv(e,0,-1.35,.2);add(b,box(.85,1.1,.07),M.board);add(b,box(.7,.9,.09),M.suit,0,-.03);add(b,box(.35,.12,.14),M.grey,0,.5)}else add(e,cyl(.075,.075,.42),M.skin,0,-1.38);return{a,e,s}});
+  const h=q.head=piv(t,0,2.05);h.scale.setScalar(1.15);const f=new T.PlaneGeometry(2.5,2.98);
+  add(h,f,flat(faces.front),0,1.38,.07);const bk=add(h,f,flat(faces.back),0,1.38,-.07);bk.rotation.y=Math.PI;bk.scale.x=1;
+  const mid=new T.MeshBasicMaterial({map:faces.card,alphaTest:.5,side:T.DoubleSide});for(let i=-5;i<6;i++)add(h,f,mid,0,1.38,i*.011);
+  const hat=q.hat=piv(h,-.03,2.2);const dome=add(hat,new T.SphereGeometry(1.08,28,14,0,7,0,Math.PI/2),M.gold);dome.scale.set(1,.82,1.05);
+  const br=add(hat,cyl(1.2,1.24,.09),M.gold);br.scale.z=1.12;const vis=add(hat,cyl(.92,.92,.08),M.gold,0,-.01,.62);vis.scale.z=.9;
+  for(const x of[-.35,0,.35]){const r=add(hat,new T.TorusGeometry(1.06,.06,8,24,Math.PI),M.gold,x,0);r.rotation.y=Math.PI/2;r.scale.set(1.05,.86-Math.abs(x)*.17,1)}
+  scene.add(o);olas.push(q);layout();
+};
+let W=0,H=0;
+const layout=()=>{const n=olas.length||1;olas.forEach((q,i)=>{const s=i%2?1:-1,k=Math.ceil(i/2);q.o.position.set(s*k*3.7,0,-k*1.6)});
+  W=$('scene').clientWidth;H=$('scene').clientHeight;if(!W||!H)return;ren.setSize(W,H,false);cam.aspect=W/H;const f=Math.tan(cam.fov*Math.PI/360),w=5.6+(n-1)*3.2;cam.position.set(0,4.6,Math.max(10.5/2/f,w/2/f/cam.aspect)+1);cam.lookAt(0,4.25,0);cam.updateProjectionMatrix()};
+let speed=1.25,ang=0,t=0,last=0,wob=0,drag=null,zoom=0,bye=0;
+const frame=now=>{const dt=Math.min((now-last)/1000,.05);last=now;
+  if(!still){t+=dt*(.8+speed*.35);if(drag===null)ang+=dt*speed}
+  wob=Math.max(0,wob-dt*.22);zoom=Math.min(1,zoom+dt*1.1);if(bye)bye+=dt;
+  olas.forEach((q,i)=>{const b=t*5+i*.7,s=Math.sin(b),c=Math.cos(b),e=still?1:1-Math.pow(1-zoom,3);
+    q.o.rotation.y=ang*(i%2?-1:1)+i*.5;q.o.scale.setScalar(Math.max(.01,i?1:e));q.o.position.y=bye?Math.pow(bye,3)*1.6:0;
+    q.hips.position.set(s*.22,2.55+Math.abs(c)*.1,0);q.hips.rotation.z=s*.14;q.torso.rotation.z=-s*.24;q.torso.rotation.y=c*.18;
+    q.legs.forEach(({l,k,s:d})=>{const u=Math.max(0,d*c);l.rotation.x=-u*.6;l.rotation.z=d*.1-s*.14;k.rotation.x=u*.9});
+    q.arms.forEach(({a,e:el,s:d})=>{if(d>0){a.rotation.z=1.75+s*.85;el.rotation.z=.25+s*.2}else{a.rotation.z=-.75+c*.35;el.rotation.x=-1+s*.5}});
+    q.head.rotation.z=Math.sin(b+.9)*.13;q.head.position.y=2.05+Math.abs(s)*.08;q.cape.rotation.x=.16+Math.abs(c)*.22;
+    q.hat.rotation.z=.06+Math.sin(t*19)*.32*wob;q.hat.rotation.x=Math.cos(t*16)*.2*wob;q.hat.position.y=2.2+Math.abs(Math.sin(t*9))*.8*wob});
+  ren.render(scene,cam);requestAnimationFrame(frame)};
+const el=ren.domElement;el.onpointerdown=e=>{drag=e.clientX;el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(drag!==null){ang+=(e.clientX-drag)*.012;drag=e.clientX}};el.onpointerup=el.onpointercancel=()=>{drag=null};
+const colors=['#ff0','#0ff','#f0f','#c8ff00','#ff1f5a','#fff'],boom=n=>{confetti.burst({n,colors,shape:'pixel'});setTimeout(()=>confetti.rain({n:n*.6|0,colors}),400)};
+const cmds=['wobble','more','fast','music','dayoff'];cmds.forEach(i=>$(i).disabled=true);
+const ready=new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=OLA_PHOTO});
+$('go').onclick=async()=>{await Promise.all([ready,document.fonts.load('30px "Bowlby One"'),document.fonts.load('30px VT323')].map(p=>p.catch(()=>0)));
+  faces={front:front(),back:back(),card:face(card)};build();$('start').hidden=true;cmds.forEach(i=>$(i).disabled=false);
+  say('> Computer, load up Ola.','OK. Ola engaged.');toast('Happy anniversary, Ola!');boom(180);last=performance.now();requestAnimationFrame(frame)};
+$('wobble').onclick=()=>{wob=1;say('> Give me a hat wobble.','OK. Wobbling to code.')};
+$('more').onclick=()=>{if(olas.length>=5){say('> Add another Ola.','DENIED. Exceeds maximum occupancy.');toast('Exceeds maximum occupancy');return}build();say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
+$('fast').onclick=()=>{speed=speed>8?1.25:speed*1.8;say('> Faster.',speed===1.25?'Ola has been asked to slow down.':'OK. This is not in the approved plans.')};
+const no=['ERROR. Ola does not know how to do that.','ERROR. Ola is checking your ceiling tiles.','ERROR. Day off failed inspection.'],ask=['Give Ola the day off (try again)','Give Ola the day off (please)','Give Ola the day off (we insist)'];let tries=0;
+$('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearInterval(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);setTimeout(()=>$('fade').classList.add('on'),2000);setTimeout(()=>{location.href='mix.html#from-camp'},3900);return}
+  const m=no[tries];$('dayoff').textContent=ask[tries++];say('> Give Ola the day off.',m);toast(m);wob=1;speed=Math.min(speed*1.25,9);boom(120)};
+let ac,loop,step=0;const note=(f,d,type,v,to)=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)};
+$('music').onclick=()=>{if(loop){clearInterval(loop);loop=0;$('music').textContent='Music';say('> Stop the music.','OK. Ola hears it anyway.');return}
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{say('> Music.','ERROR. No sound card.');return}
+  const bass=[55,55,110,55,65.4,65.4,130.8,65.4,73.4,73.4,146.8,73.4,82.4,82.4,98,82.4],lead=[440,0,523,0,0,659,0,523,587,0,440,0,0,494,523,587];
+  loop=setInterval(()=>{const i=step++%16;if(i%4===0)note(140,.16,'sine',.5,45);note(bass[i],.13,'sawtooth',.1);if(lead[i])note(lead[i],.16,'square',.045);if(i%4===2)note(7000,.03,'square',.02)},125);
+  $('music').textContent='Stop music';say('> Music.','OK. Smooth jazz not found. Playing this.')};
+new ResizeObserver(layout).observe($('scene'));
+}</script></body></html>

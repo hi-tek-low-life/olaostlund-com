@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ola Ostlund business card</title>
+<meta name="claude:search" content="A digital business card for Ola Ostlund, co-founder of Hallsta, laid out like the title block of a construction drawing in blueprint blue with a lime inspection stamp. It shows his photo, role, region and scope of work, with buttons to save his contact, call or email Hallsta, open his LinkedIn, visit the Hallsta website and share the card. Also a contact page, vCard page or link-in-bio page.">
+<meta name="description" content="Ola Ostlund, co-founder of Hallsta. Healthcare facility planning, project management and inspection in California since 1993.">
+<meta property="og:title" content="Ola Ostlund">
+<meta property="og:description" content="Co-founder, Hallsta. Healthcare facilities in California since 1993.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17384a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317384a'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23d8e168' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=League+Spartan:wght@500;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --field:#17384a;   /* blueprint field: Hallsta blue, deepened */
+  --cell:#1c4459;    /* title-block cells */
+  --line:#6fa3bb;    /* linework */
+  --paper:#f3f8fa;   /* lettering */
+  --mute:#a9c6d4;    /* field labels */
+  --lime:#d8e168;    /* Hallsta lime: the stamp and the main action */
+  --display:"League Spartan","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  /* Layout: one drawing sheet. A ruled title block says who he is; the contact actions sit under it. */
+}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+html{background:var(--field)}
+body{margin:0;padding:clamp(22px,5vw,48px) 22px 36px;display:grid;justify-items:center;align-content:start;
+  background:linear-gradient(rgba(111,163,187,.13) 1px,transparent 1px) 50% 0/24px 24px,linear-gradient(90deg,rgba(111,163,187,.13) 1px,transparent 1px) 50% 0/24px 24px,var(--field);
+  color:var(--paper);font:500 18px/1.3 var(--display);-webkit-text-size-adjust:100%}
+.sheet{width:100%;max-width:440px;display:grid;gap:22px}
+.block{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:2px solid var(--paper);box-shadow:0 0 0 5px var(--field),0 0 0 6px var(--line)}
+.cell{display:flex;flex-direction:column;gap:7px;padding:12px 14px;background:var(--cell)}
+.wide{grid-column:1/-1}
+.k{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.v{margin:0;font-size:19px;line-height:1.22}
+.photo{padding:0;aspect-ratio:1}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.name{justify-content:space-between}
+h1{margin:0;font:700 clamp(30px,9.4vw,44px)/.94 var(--display);letter-spacing:-.01em}
+.big{font:700 clamp(22px,7.2vw,28px)/1 var(--display);font-variant-numeric:tabular-nums}
+.scope .v{font-size:17px;line-height:1.35;text-wrap:balance}
+.pass{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding-right:22px}
+.stamp{flex:none;display:grid;justify-items:center;gap:4px;margin:4px 0;padding:9px 14px 6px;border:2px solid var(--lime);outline:1px solid var(--lime);outline-offset:3px;color:var(--lime);transform:rotate(-7deg)}
+.stamp b{font:700 clamp(19px,6vw,24px)/.9 var(--display);letter-spacing:.08em;text-transform:uppercase}
+.stamp span{font:500 11px/1 var(--mono);letter-spacing:.22em;margin-right:-.22em;text-transform:uppercase}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{display:grid;place-content:center;justify-items:center;gap:3px;min-height:54px;padding:10px 6px 8px;border:1px solid var(--line);background:var(--cell);color:var(--paper);text-decoration:none;text-align:center;font:500 18px/1.1 var(--display)}
+.act small{font:400 11.5px/1.2 var(--mono);color:var(--mute)}
+.share{grid-column:1/-1;width:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
+[hidden]{display:none!important}
+.act.main{grid-column:1/-1;min-height:60px;border-color:var(--lime);background:var(--lime);color:#12303f;font-weight:700;font-size:21px}
+.act:focus-visible,.stamp:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+@media (hover:hover){.act:hover{border-color:var(--paper)}.act.main:hover{background:#e6ee8c}}
+@media (prefers-reduced-motion:no-preference){.stamp{animation:press .5s cubic-bezier(.2,1.5,.4,1) .4s backwards}}
+@keyframes press{from{transform:rotate(-7deg) scale(1.3)}}
+</style></head><body>
+<main class="sheet">
+<section class="block" aria-label="Ola Ostlund">
+<div class="cell photo"><img src="ola.jpg" width="500" height="500" alt="Ola Ostlund smiling outdoors in a black Hallsta zip-up jacket"></div>
+<div class="cell name"><span class="k">Name</span><h1>Ola<br>Ostlund</h1></div>
+<div class="cell wide"><span class="k">Role</span><p class="v">Co-founder, Hallsta<br>Hospital Inspector of Record</p></div>
+<div class="cell"><span class="k">Since</span><p class="v big">1993</p></div>
+<div class="cell"><span class="k">Region</span><p class="v big">California</p></div>
+<div class="cell wide scope"><span class="k">Scope</span><p class="v">Master planning, project management, OSHPD&nbsp;/&nbsp;HCAI strategy and inspection for hospitals and clinics.</p></div>
+<div class="cell wide pass"><span class="k">Inspection</span><div class="stamp"><b>Approved</b><span>O. Ostlund</span></div></div>
+</section>
+<nav class="acts" aria-label="Contact">
+<a class="act main" href="ola-ostlund.vcf" type="text/vcard">Save contact</a>
+<!-- These two are Hallsta's public office line and inbox, as shown on hallstainc.com. To change them, edit them here and in the TEL and EMAIL lines of ola-ostlund.vcf. -->
+<a class="act" href="tel:+18184000954">Call Hallsta<small>(818) 400-0954</small></a>
+<a class="act" href="mailto:hello@hallstainc.com">Email Hallsta<small>hello@<wbr>hallstainc.com</small></a>
+<a class="act" href="https://www.linkedin.com/in/ola-ostlund-821aa82/" rel="noopener">LinkedIn</a>
+<a class="act" href="https://www.hallstainc.com/" rel="noopener">hallstainc.com</a>
+<button class="act share" id="share" type="button" hidden>Share this card</button>
+</nav>
+</main>
+<script>{
+// The Share button appears only when this script runs. It opens the phone's share sheet, or copies the link where there is none.
+const b = document.getElementById('share'), url = location.href.split(/[?#]/)[0];
+const say = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Share this card'; }, 2400); };
+const copy = async () => { try { await navigator.clipboard.writeText(url); say('Link copied'); } catch { say('Copy the address from your browser'); } };
+b.hidden = false;
+b.onclick = async () => {
+  if (!navigator.share) return copy();
+  try { await navigator.share({ title: 'Ola Ostlund', text: 'Ola Ostlund, co-founder of Hallsta', url }); }
+  catch (e) { if (!e || e.name !== 'AbortError') await copy(); }
+};
+}</script>
+</body></html>

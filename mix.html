@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For Ola</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--wine:#4a0a1e;--deep:#2f0412;--blush:#f8d3d8;--gold:#f0c566}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--wine);color:var(--wine);font:400 20px/1.5 Jost,"Century Gothic",sans-serif;overflow-x:clip}
+h1,h2,.d{font-family:"Bodoni Moda",Didot,"Bodoni MT",serif;font-weight:500;line-height:1.08;letter-spacing:-.015em;margin:0;text-wrap:balance}
+i{font-style:italic}
+.band{padding:clamp(84px,13vw,170px) max(7vw,24px);text-align:center}
+.wine{background:var(--wine);color:var(--blush)}.blush{background:var(--blush)}.white{background:#fff}
+.hero{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:clamp(36px,6vh,64px) 24px clamp(30px,5vh,56px);text-align:center;background:radial-gradient(circle at 50% 56%,#8a1c3c,var(--wine) 58%,var(--deep));color:var(--blush)}
+h1{font-size:clamp(56px,13vw,136px);line-height:.98}
+.hero svg{display:block;width:min(100%,520px);flex:1 1 300px;min-height:260px;max-height:62vh}
+.hero p{margin:0;font-size:21px;max-width:26ch}
+h2{font-size:clamp(42px,7.6vw,84px)}
+.sub{margin:18px auto 0;max-width:34ch}
+.list{list-style:none;margin:clamp(40px,6vw,72px) auto 0;padding:0;max-width:820px}
+.list li{padding:20px 0;border-top:1px solid currentColor;display:flex;justify-content:space-between;align-items:baseline;gap:20px;text-align:left}.list li:last-child{border-bottom:1px solid currentColor}
+.list .d{font-size:clamp(25px,4.2vw,42px)}.list span:last-child{flex:none}
+.week{margin:clamp(40px,6vw,72px) auto 0;display:grid;gap:34px}.week dt{font-size:18px;color:var(--gold)}.week dd{margin:2px 0 0;font-size:clamp(29px,5vw,52px)}
+.say{font-size:clamp(33px,5.6vw,66px);line-height:1.2;max-width:19ch;margin:0 auto}.say+.say{margin-top:.8em}
+.out{font-size:clamp(33px,5.6vw,66px);line-height:1.25;max-width:20ch;margin:0 auto}s{text-decoration-thickness:2px;text-decoration-color:#c42148}
+button,.go{min-height:56px;padding:12px 40px;border:1px solid var(--gold);border-radius:60px;background:none;color:var(--gold);font:500 20px Jost,"Century Gothic",sans-serif;cursor:pointer;transition:background .25s,color .25s}button:hover,.go:hover{background:var(--gold);color:var(--deep)}
+.go{display:inline-grid;place-items:center;text-decoration:none;background:var(--gold);color:var(--deep)}.go:hover{background:#ffe9b0}
+:focus-visible{outline:2px solid #fff;outline-offset:5px}
+.end p{margin:22px auto 40px;font-size:22px;max-width:30ch}.end .next{margin:clamp(70px,11vw,120px) auto 26px;padding-top:clamp(40px,6vw,64px);border-top:1px solid rgba(248,211,216,.35);max-width:24ch}
+#door{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;background:var(--deep);color:var(--blush);transition:opacity 1s}
+#door.open{opacity:0;pointer-events:none}#door[hidden]{display:none}#door .d{font-size:clamp(120px,34vw,300px);line-height:1}#door button{margin-top:26px}
+@media(prefers-reduced-motion:reduce){#door,button{transition:none}}
+</style></head><body>
+<header class="hero"><h1>Ola, <i>you passed.</i></h1>
+<svg viewBox="0 0 560 560" role="img" aria-label="A gold hard hat turned upside down as an ice bucket, holding a bottle of champagne, beside a full coupe glass">
+<defs>
+<linearGradient id="g"><stop stop-color="#a86a12"/><stop offset=".22" stop-color="#ffe9ac"/><stop offset=".5" stop-color="#e5ad3c"/><stop offset=".78" stop-color="#b87a1a"/><stop offset="1" stop-color="#7d4708"/></linearGradient>
+<linearGradient id="r"><stop stop-color="#c58a26"/><stop offset=".25" stop-color="#fff3cb"/><stop offset=".6" stop-color="#eebb50"/><stop offset="1" stop-color="#a5660f"/></linearGradient>
+<linearGradient id="b"><stop stop-color="#0b2a20"/><stop offset=".25" stop-color="#4f8a6c"/><stop offset=".42" stop-color="#14402f"/><stop offset="1" stop-color="#061a13"/></linearGradient>
+<linearGradient id="w" x2="0" y2="1"><stop stop-color="#ffe9b0"/><stop offset="1" stop-color="#e2a23a"/></linearGradient></defs>
+<ellipse cx="270" cy="530" rx="250" ry="18" fill="#22020c" fill-opacity=".6"/>
+<ellipse cx="220" cy="300" rx="184" ry="34" fill="url(#r)"/><ellipse cx="220" cy="300" rx="158" ry="24" fill="#3a1206"/>
+<g transform="rotate(13 250 300)"><path d="M192 330V186c0-40 34-46 34-86V34h40v66c0 40 34 46 34 86v144z" fill="url(#b)"/><path d="M224 30h44v82q-22 10-44 0z" fill="url(#r)"/><rect x="221" y="18" width="50" height="20" rx="7" fill="url(#g)"/><path d="M192 208h108v76H192z" fill="#f8d3d8"/><path d="M192 214h108M192 278h108" stroke="#b87a1a" stroke-width="2"/><text x="246" y="262" text-anchor="middle" font-family="Bodoni Moda,Didot,serif" font-style="italic" font-size="46" fill="#4a0a1e">Ola</text></g>
+<g stroke="#fff" stroke-opacity=".8" stroke-width="1.5"><path d="M84 300l10-34 38-6 14 30-20 24z" fill="#fff" fill-opacity=".55"/><path d="M130 308l4-42 36-10 18 32-14 32z" fill="#fff" fill-opacity=".75"/><path d="M308 312l-6-34 32-16 26 26-12 28z" fill="#fff" fill-opacity=".6"/></g>
+<path d="M54 306C58 440 128 524 220 524S382 440 386 306Q220 356 54 306z" fill="url(#g)"/>
+<path d="M190 334h60l-14 190h-32z" fill="#fff0bf" fill-opacity=".5"/><path d="M250 334l-14 190h-9l9-190z" fill="#7d4708" fill-opacity=".55"/>
+<path d="M112 326q10 120 72 190M328 326q-10 120-72 190" fill="none" stroke="#7d4708" stroke-opacity=".5" stroke-width="7"/><path d="M118 326q10 116 68 184" fill="none" stroke="#fff3cb" stroke-opacity=".8" stroke-width="3"/>
+<path d="M36 300C14 306 2 322 10 334c60 26 330 34 390-22 8-6 6-12 4-12-10 22-90 36-184 36S46 322 36 300z" fill="url(#r)"/><path d="M10 334c60 26 330 34 390-22l0 8C340 376 70 366 14 342z" fill="#7d4708"/>
+<g><path d="M432 356q56 78 112 0z" fill="url(#w)"/><path d="M424 340q64 104 128 0" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/><ellipse cx="488" cy="340" rx="64" ry="11" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/><path d="M488 394v126" stroke="#fff" stroke-opacity=".85" stroke-width="4"/><ellipse cx="488" cy="522" rx="42" ry="8" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/><g fill="#fff"><circle cx="470" cy="364" r="3"/><circle cx="490" cy="374" r="2.5"/><circle cx="506" cy="362" r="3"/><circle cx="484" cy="322" r="2.5"/><circle cx="500" cy="306" r="3"/><circle cx="478" cy="292" r="2"/></g></g></svg>
+<p>Decades of hospitals. Nothing got past you.</p></header>
+<section class="band blush"><h2>The <i>anniversary</i> inspection</h2><ul class="list"><li><span class="d">The eye</span><span>Flawless</span></li><li><span class="d">The standards</span><span>Impossible, thankfully</span></li><li><span class="d">The nerve</span><span>Legendary</span></li><li><span class="d"><i>Knowing when to stop</i></span><span>Not even close</span></li></ul></section>
+<section class="band wine"><h2>So, a little <i>practice</i></h2><dl class="week"><div><dt>Monday</dt><dd class="d">Sleep in.</dd></div><div><dt>Tuesday</dt><dd class="d">Sleep in <i>on purpose.</i></dd></div><div><dt>Wednesday</dt><dd class="d">A very long lunch.</dd></div><div><dt>Thursday</dt><dd class="d">Do <i>not</i> inspect the restaurant.</dd></div><div><dt>Friday</dt><dd class="d">Champagne. You've earned it.</dd></div></dl></section>
+<section class="band white"><p class="d out">You outlasted <s>the blueprints</s>, <s>the pager</s>, <s>every edition of the code</s>, and <s>OSHPD</s> <i>itself.</i></p></section>
+<section class="band blush"><p class="d say">People were born, healed, and sent home in buildings that were safe <i>because you checked.</i></p><p class="d say">They'll never know your name.</p><p class="d say"><i>We'll never forget it.</i></p></section>
+<section class="band wine end"><h2>Happy anniversary, <i>Ola.</i></h2><p>Thank you. Take the day. We promise to double-check everything.</p><button id="again">One more toast</button>
+<p class="next">From now on, a tap of this card opens your business card.</p><a class="go" id="card" href="card/">See your card</a></section>
+<div id="door"><div class="d"><i>Ola</i></div><div>This one's for you.</div><button id="open">Open</button></div>
+<script src="confetti.js"></script><script>{
+const $=i=>document.getElementById(i),colors=['#f0c566','#ffe9b0','#f8d3d8','#fff','#c98a24'];
+const boom=()=>{confetti.burst({n:200,colors,scale:.8,y:innerHeight*.4});[500,1200,2000,2900].forEach(d=>setTimeout(()=>confetti.rain({n:60,colors,scale:.75}),d))};
+$('open').onclick=()=>{$('door').classList.add('open');setTimeout(()=>{$('door').hidden=true},1000);setTimeout(boom,450)};
+$('again').onclick=boom;
+// Once he has reached the end, this phone goes straight to the business card next time (see the top of index.html)
+const done=()=>{try{localStorage.setItem('ola-show-done','1')}catch{}};$('card').onclick=done;
+new IntersectionObserver((seen,o)=>{if(seen.some(e=>e.isIntersecting)){done();o.disconnect()}},{threshold:.35}).observe(document.querySelector('.end'));
+if(location.hash==='#from-camp'){$('open').hidden=true;setTimeout(()=>$('open').click(),2200)}
+}</script></body></html>
