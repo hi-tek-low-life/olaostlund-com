@@ -1,6 +1,6 @@
-// The lifelike Ola for the show. Made by make-hd.js from the 3D model page (ola-3d-model-v2/index.html): change the figure there, then run it again.
-// olaHD(THREE, renderer, photo) builds him in a scene of his own, with his own lamps, and returns {scene, rig, man, arms, neck}:
-// rig is moved to place him, man is turned and bounced, arms holds each arm's shoulder (upper) and elbow (lower) joints, neck tilts the head.
+// The lifelike Ola for the show. Made by make-hd.js from the 3D model page (ola-3d-model-v2/index.html) and show-rig.js: change him there, then run it again.
+// olaHD(THREE, renderer, photo) builds him in a scene of his own, with his own lamps, and returns {scene, add, fit}.
+// add() puts one more of him in the scene and returns his joints (ola-dance.js moves them); fit() brings the lamps over wherever the figures now stand.
 window.olaHD = (T, ren, img) => {
 const SH = {
   'glsl-light': `// Studio lighting shared by the hand-written skin and hair shaders. It matches the lamps in the scene.
@@ -73,11 +73,15 @@ const G = (d, s) => Math.exp(-d*d/(2*s*s)), smooth = (a, b, x) => { const u = Ma
 
 // ---------- renderer, lights, studio reflections ----------
 ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
-const scene = new T.Scene(), rig = new T.Group(), man = new T.Group(), arms = [], parts = {}; scene.add(rig); rig.add(man);      // rig: the figure with its lamps, moved as one
-let into = man;                                                                                                               // the group new pieces are added to
+const scene = new T.Scene(), lamps = new T.Group(), man = new T.Group(), parts = {}; scene.add(lamps);      // lamps: every lamp, moved as one to stay over the figures
+// A joint: a named group that turns about the point at, holding pieces that keep their places on the standing figure
+const joint = (name, at, parent) => { const g = new T.Group(), inner = new T.Group(); g.name = name; g.position.set(at[0],at[1],at[2]); inner.position.set(-at[0],-at[1],-at[2]); g.add(inner); parent.add(g); return {g, inner}; };
+const REST = {pelvis:[0,3.62,0], x:.308, hip:3.6, knee:1.98, ankle:.2, z:.01, thigh:1.62, shin:1.78, toesOut:.16};      // where the leg joints are on the standing figure, and how long its two halves are
+const top = joint('body', REST.pelvis, man).inner;      // everything above the legs: it sways, leans and twists as one over the hips
+let into = top;                                         // the group new pieces are added to
 scene.add(new T.HemisphereLight(0xffffff, 0xb9bcc4, .5));
-const lamp = (x,y,z,i) => { const l = new T.DirectionalLight(0xffffff, i); l.position.set(x,y,z); rig.add(l, l.target); return l; };
-const key = lamp(4,7,8,1.05); key.castShadow = true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera, {left:-4, right:4, top:9, bottom:-2, far:30}); key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 5;
+const lamp = (x,y,z,i) => { const l = new T.DirectionalLight(0xffffff, i); l.position.set(x,y,z); lamps.add(l, l.target); return l; };
+const key = lamp(10,17.5,20,1.05);      /* the same direction as on the model page, from further off, so that a row of figures fits in its shadow map */ key.castShadow = true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera, {left:-4, right:4, top:9, bottom:-2, far:30}); key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 5;
 lamp(-7.5,4,-5,.85); lamp(7.5,4,-5.5,.7); lamp(-6,3,6,.25);
 { // a plain studio for the shoes and zip to reflect: pale ceiling, grey walls, dark floor, three soft boxes
   const env = new T.Scene(), c = document.createElement('canvas'); c.width = 16; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0,0,0,256);
@@ -135,35 +139,33 @@ const torsoBend = (p, a) => { const y = p[1], flat = 1-G(a-PI/2,.24);
   return out(p, a, flat*smooth(3.8,3.96,y)*(.004*G(y-4.02,.2)*Math.sin(a*11+Math.sin(y*5)*1.2) + .010*G(y-4.5,.4)*Math.sin(a*6+y*7)*Math.sin(y*9+a) + .005*G(y-5.3,.5)*Math.sin(a*4+y*3))); };
 const torsoPt = (a, y, lift=0) => { const k = at(TORSO,y), e = 2/2.6, c = Math.cos(a), n = Math.sin(a);
   return out(torsoBend([k[1]+Math.sign(c)*Math.pow(Math.abs(c),e)*k[3], y, k[2]+Math.sign(n)*Math.pow(Math.abs(n),e)*k[4]], a), a, lift); };
-loft(TORSO, M.jacket, {rings:130, seg:100, pow:2.6, bend:torsoBend});
+loft(TORSO, M.jacket, {rings:90, seg:84, pow:2.6, bend:torsoBend});
 loft([[3.655,0,0,.588,.391],[3.68,0,0,.613,.411],[3.74,0,0,.617,.415],[3.775,0,0,.607,.406]], M.jacket, {rings:10, seg:100, pow:2.6});      // turned hem
 // A flat band that follows the jacket front between two points given as (angle round the body, height)
 const strip = (a0, y0, a1, y1, w, mat, lift, n=30) => { const v = [], ix = [], R = .5, dx = (a1-a0)*R, dy = y1-y0, L = Math.hypot(dx,dy)||1, pa = -dy/L*w/R, py = dx/L*w;
   for (let i = 0; i <= n; i++) { const u = i/n, a = a0+(a1-a0)*u, y = y0+(y1-y0)*u; v.push(...torsoPt(a-pa,y-py,lift), ...torsoPt(a+pa,y+py,lift)); if (i < n) { const q = i*2; ix.push(q,q+1,q+2,q+1,q+3,q+2); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v,3)); g.setIndex(ix); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.receiveShadow = true; man.add(m); };
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v,3)); g.setIndex(ix); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.receiveShadow = true; top.add(m); };
 strip(PI/2,3.66,PI/2,6.14,.022,M.trim,.006,60); strip(PI/2,3.66,PI/2,6.14,.005,M.zip,.009,60);                                                // zip tape and teeth
 { const p = torsoPt(PI/2,6.05,.018), slider = new T.Mesh(new T.BoxGeometry(.036,.05,.016), M.zip), tab = new T.Mesh(new T.BoxGeometry(.022,.08,.008), M.zip);
-  slider.position.set(p[0],p[1],p[2]); tab.position.set(p[0],p[1]-.062,p[2]+.004); tab.rotation.x = -.12; man.add(slider, tab); }
+  slider.position.set(p[0],p[1],p[2]); tab.position.set(p[0],p[1]-.062,p[2]+.004); tab.rotation.x = -.12; top.add(slider, tab); }
 for (const s of [-1,1]) { strip(PI/2-s*.62,4.62,PI/2-s*.86,4.12,.013,M.trim,.007); strip(PI/2-s*.62,4.62,PI/2-s*.86,4.12,.004,M.zip,.010);       // slanted hand pockets
   strip(PI/2-s*.3,6.1,PI/2-s*1.0,5.5,.006,M.trim,.004); }                                                                                      // seams from the collar to the armpits
 // Stand collar, open at the front
 { const v = [], ix = [], n = 64, rows = 10, gap = .24;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) { const u = j/rows, a = PI/2+gap*(.35+u)+(PI*2-2*gap*(.35+u))*i/n, f = Math.pow(Math.max(0,Math.sin(a)),3), r = .275+.035*u+.03*f*u; v.push(Math.cos(a)*r*1.02, 6.2+u*(.3-.12*f)-.1*f, -.05+Math.sin(a)*r*.93); }
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = j*(n+1)+i; ix.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v,3)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, M.jacket); o.castShadow = o.receiveShadow = true; man.add(o); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v,3)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, M.jacket); o.castShadow = o.receiveShadow = true; top.add(o); }
 
 // ---------- arms, hands, legs, shoes ----------
 const cap = (a, b, r0, r1, mat) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), m = new T.Mesh(new T.CylinderGeometry(r1,r0,d.length(),14), mat);
   m.position.copy(A).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), d.normalize()); m.castShadow = true; into.add(m);
   for (const [q,r] of [[A,r0],[B,r1]]) { const k = new T.Mesh(new T.SphereGeometry(r,14,10), mat); k.position.copy(q); k.castShadow = true; into.add(k); } };
-// A joint: a group that turns about the point at, holding pieces that keep their places on the standing figure
-const joint = (at, parent) => { const g = new T.Group(), inner = new T.Group(); g.position.set(at[0],at[1],at[2]); inner.position.set(-at[0],-at[1],-at[2]); g.add(inner); parent.add(g); return {g, inner}; };
 for (const s of [-1,1]) {
   // Sleeve: creases bunch at the elbow, stack above the cuff and fan out from the armpit
   const SLEEVE = [[3.80,s*.81,.125,.112,.122],[3.95,s*.82,.10,.122,.132],[4.30,s*.84,.04,.14,.15],[4.72,s*.85,-.02,.155,.17],[5.20,s*.822,-.03,.176,.196],[5.50,s*.80,-.03,.188,.212],[5.66,s*.772,-.032,.19,.215],[5.80,s*.735,-.035,.175,.19],[5.90,s*.695,-.037,.14,.15],[5.96,s*.66,-.039,.095,.10],[6.0,s*.63,-.04,.04,.04]];
   const crease = (p,a) => { const y = p[1]; return out(p, a, .016*G(y-4.72,.34)*Math.sin(y*26+Math.sin(a*2+s)*1.6)*(.6+.4*Math.sin(a*3+y*4)) + .010*G(y-4.0,.16)*Math.sin(y*38+a*2) + .008*G(y-5.75,.2)*Math.sin(a*5+y*9)); };
   // The arm turns at the shoulder and bends at the elbow. The sleeve is made in two lengths that overlap at the elbow, with a ball of cloth inside the bend.
-  const EL = [s*.85,4.72,-.02], upper = joint([s*.69,5.84,-.036], man), lower = joint(EL, upper.inner); arms.push({s, upper:upper.g, lower:lower.g});
+  const EL = [s*.85,4.72,-.02], upper = joint('shoulder'+s, [s*.69,5.84,-.036], top), lower = joint('elbow'+s, EL, upper.inner); upper.g.rotation.order = 'XZY';      // swing forward, then raise sideways, then turn about its own length
   into = upper.inner; loft(SLEEVE, M.jacket, {rings:64, seg:56, pow:2.1, bend:crease, span:[4.62,6.0]});
   { const ball = new T.Mesh(new T.SphereGeometry(1,28,20), M.jacket); ball.scale.set(.157,.166,.172); ball.position.set(EL[0],EL[1],EL[2]); ball.castShadow = ball.receiveShadow = true; into.add(ball); }
   into = lower.inner; loft(SLEEVE, M.jacket, {rings:52, seg:56, pow:2.1, bend:crease, span:[3.80,4.80]});
@@ -174,17 +176,22 @@ for (const s of [-1,1]) {
   [[.115,.30,.034],[.04,.335,.036],[-.035,.31,.033],[-.105,.24,.029]].forEach(([dz,len,r], i) => { let q = [x,3.215,z+.03+dz], ang = .16+i*.05;
     [.46,.30,.24].forEach((f, j) => { const L = len*f, q2 = [q[0]-s*Math.sin(ang)*L, q[1]-Math.cos(ang)*L, q[2]-.012*(i-1.5)*L/.1]; cap(q, q2, r*(1-j*.12), r*(1-(j+1)*.12), M.hand); q = q2; ang += .3+i*.05; }); });
   cap([x-s*.005,3.52,z+.115],[x-s*.035,3.39,z+.2],.042,.036,M.hand); cap([x-s*.035,3.39,z+.2],[x-s*.07,3.285,z+.235],.035,.028,M.hand);
-  into = man;
   // Trouser leg: cloth stacks on the shoe and creases behind the knee
   const LEG = [[.13,s*.31,0,.225,.26],[.35,s*.31,-.01,.225,.255],[.90,s*.31,-.03,.232,.258],[1.55,s*.31,-.015,.243,.265],[1.98,s*.308,.01,.252,.272],[2.60,s*.30,.012,.275,.30],[3.10,s*.29,.005,.295,.33],[3.45,s*.28,0,.30,.34],[3.78,s*.25,0,.31,.35]];
-  loft(LEG, M.pants,
-    {rings:120, seg:56, pow:2.2, bend:(p,a) => { const y = p[1], k = at(LEG,y), u = (p[0]-k[1])/k[3]*s; p[2] += .012*Math.pow(Math.max(0,Math.sin(a)),24);
+  const fold = (p,a) => { const y = p[1], k = at(LEG,y), u = (p[0]-k[1])/k[3]*s; p[2] += .012*Math.pow(Math.max(0,Math.sin(a)),24);
       if (u < 0) p[0] = k[1]-s*k[3]*Math.pow(-u, 1-.6*smooth(2.95,3.3,y));      // above where the legs part, their inner sides square up and meet along the centre seam
-      return out(p, a, .016*G(y-.42,.22)*Math.sin(y*34+Math.sin(a*2+s)*1.5) + .008*G(y-1.95,.3)*Math.sin(y*22+a*2+s) + .008*G(y-3.2,.3)*Math.sin(a*3+y*10+s)); }});
+      return out(p, a, .016*G(y-.42,.22)*Math.sin(y*34+Math.sin(a*2+s)*1.5) + .008*G(y-1.95,.3)*Math.sin(y*22+a*2+s) + .008*G(y-3.2,.3)*Math.sin(a*3+y*10+s)); };
+  // The leg turns at the hip, bends at the knee, and keeps its shoe flat at the ankle. The trouser leg is made in two lengths that meet at the knee, with a ball of cloth there that fills the bend.
+  const KN = [s*REST.x,REST.knee,REST.z], hip = joint('hip'+s, [s*REST.x,REST.hip,REST.z], man), knee = joint('knee'+s, KN, hip.inner), ankle = joint('ankle'+s, [s*REST.x,REST.ankle,REST.z], knee.inner);
+  hip.g.rotation.order = 'ZXY'; ankle.g.rotation.order = 'XZY';
+  into = hip.inner; loft(LEG, M.pants, {rings:62, seg:56, pow:2.2, bend:fold, span:[1.95,3.78]});
+  { const ball = new T.Mesh(new T.SphereGeometry(1,28,20), M.pants); ball.scale.set(.262,.268,.284); ball.position.set(KN[0],KN[1],KN[2]); ball.castShadow = ball.receiveShadow = true; into.add(ball); }
+  into = knee.inner; loft(LEG, M.pants, {rings:58, seg:56, pow:2.2, bend:fold, span:[.13,2.01]});
   // Shoe: a leather upper shaped along its length, on a flat sole, toes turned out a little
-  const foot = new T.Group(); foot.position.set(s*.31,0,-.02); foot.rotation.y = s*.16; man.add(foot);
+  const foot = new T.Group(); foot.position.set(s*.31,0,-.02); foot.rotation.y = s*REST.toesOut; foot.rotation.order = 'YXZ'; foot.name = 'foot'+s; ankle.inner.add(foot);
   loft([[-.34,0,.16,.02,.05],[-.31,0,.19,.10,.13],[-.22,0,.24,.15,.22],[-.08,0,.27,.165,.26],[.08,0,.205,.175,.175],[.28,0,.155,.19,.115],[.50,0,.13,.18,.085],[.66,0,.11,.12,.06],[.72,0,.10,.02,.025]], M.shoe, {rings:40, seg:36, pow:2.4, axis:'z', floor:.07, parent:foot});
   loft([[0,0,.19,.18,.53],[.02,0,.19,.196,.546],[.075,0,.19,.196,.546],[.09,0,.19,.186,.532]], M.sole, {rings:6, seg:48, pow:2.5, parent:foot, bend:p => { p[0] *= .84+.16*smooth(-.3,.3,p[2]); return p; }});
+  into = top;
 }
 loft([[3.0,0,0,.04,.06],[3.08,0,0,.14,.18],[3.3,0,0,.3,.25],[3.8,0,0,.45,.28]], M.pants, {rings:20, seg:40, pow:2.6});      // fills the centre seam
 loft([[5.9,0,-.07,.27,.25],[6.15,0,-.06,.225,.22],[6.4,0,-.05,.205,.21],[6.62,0,-.055,.2,.21],[6.8,0,-.07,.2,.2]], M.neck, {rings:20, seg:36});
@@ -218,18 +225,19 @@ const headPt = (a, t, lift=0) => { const y = YT+t*(YB-YT), {hw, xc} = rowAt(y), 
           + .022*(G(u-176,20)+G(u-273,20))*G(y-196,18) + .018*G(u-228,26)*G(y-224,12) + .022*G(u-226,20)*G(y-268,10)); }
   let px = x; if (t < .8 && n < .25) { const h = (.25-n)*.8*.02*(1+.3*Math.sin(a*19+t*30)); px += c*h; z += n*h; }
   return {p:[px+c*lift, HY+(YB-y)/PX+lift*.35, z+HZ+n*lift], u, v:y}; };
-const headGeo = () => { const rows = 200, seg = 220, v = [], uv = [], tt = [], ix = [];
+const headGeo = () => { const rows = 120, seg = 132, v = [], uv = [], tt = [], ix = [];
   for (let r = 0; r <= rows; r++) { const t = .5-.5*Math.cos(PI*r/rows); for (let s = 0; s < seg; s++) { const q = headPt(s/seg*PI*2, t); v.push(...q.p); uv.push(q.u,q.v); tt.push(t); } }
   for (let r = 0; r < rows; r++) for (let s = 0; s < seg; s++) { const a = r*seg+s, b = r*seg+(s+1)%seg; ix.push(a,b,a+seg,b,b+seg,a+seg); }
   const top = v.length/3; v.push(0,HY+(YB-YT)/PX+.004,HZ, 0,HY,HZ+.05); uv.push(MX,YT,MX,YB); tt.push(0,1); for (let s = 0; s < seg; s++) ix.push(top,(s+1)%seg,s, top+1,rows*seg+s,rows*seg+(s+1)%seg);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v,3)); g.setAttribute('puv', new T.Float32BufferAttribute(uv,2)); g.setAttribute('tt', new T.Float32BufferAttribute(tt,1)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 // Hair: thousands of strands combed back over the crown and down the sides and back, coloured from the hair in the photo
 const hairGeo = (pal, pix) => { const v = [], nn = [], cc = [], tg = [], ix = [], K = 6, V3 = T.Vector3;
-  for (let i = 0; i < 17000; i++) { const a = rnd()*PI*2, t0 = .02+Math.pow(rnd(),.85)*.86, n0 = Math.sin(a), root = headPt(a,t0), zr = root.p[2]-HZ;
+  for (let i = 0; i < 8000; i++) { const a = rnd()*PI*2, t0 = .02+Math.pow(rnd(),.85)*.86, n0 = Math.sin(a), root = headPt(a,t0), zr = root.p[2]-HZ;
     if (t0 > .08 && rnd() < smooth(.3,.8,n0)) continue;                                                              // the photo already shows the hair at the front
     if (!((zr < (t0 < .5 ? (.5-t0)*.75 : -Math.max(0,t0-.6)*.9) && t0 < .88) || t0+Math.max(0,zr)*.12 < .2)) continue;     // same hairline as the head shader
+    if (root.p[1] > HAT_Y+.03 && rnd() < .65) continue;      /* under the hat, where little of it shows, the hair is thinner */
     if (Math.abs(root.v-178) < 27 && Math.abs(zr+.03) < .09) continue;                               // leave the ears clear
-    const up = smooth(.62,.85,root.p[1]-HY), len = (.11+rnd()*.09)*(1+up*1.6), lift = (.004+rnd()*.008)*(1+up*3.5), wd = .0036+rnd()*.002;
+    const up = smooth(.62,.85,root.p[1]-HY), len = (.11+rnd()*.09)*(1+up*1.6), lift = (.004+rnd()*.008)*(1+up*3.5), wd = .0056+rnd()*.003;
     let c = pal[(rnd()*pal.length)|0]; if ((Math.abs(t0-.42) < .16 && zr > -.2 && rnd() < .4) || rnd() < .05) { const g = .6+rnd()*.12; c = [g+.02,g,g-.02]; }      // grey at the temples
     const sh = .9+rnd()*.2; c = c.map(x => x*sh);
     let q = root.p; const pts = [q];
@@ -269,7 +277,7 @@ const start = img => {
   const tex = t => { t.needsUpdate = true; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; }, photo = tex(new T.Texture(big)); photo.anisotropy = 8;
   const centre = outline.reduce((s, p) => [s[0]+p[0]/outline.length, s[1]+p[1]/outline.length], [0,0]);
   const mask = tex(new T.Texture(canvas(125, g => poly(g, outline.map(p => [centre[0]+(p[0]-centre[0])*.985, centre[1]+(p[1]-centre[1])*.985]), .25))));
-  const NK = [0,6.42,-.05], neck = parts.neck = new T.Group(), hg = new T.Group(); neck.position.set(NK[0],NK[1],NK[2]); hg.scale.setScalar(1.04); hg.position.set(-NK[0], HY*(1-1.04)-NK[1], -NK[2]); neck.add(hg); man.add(neck);      // the head nods about the top of the neck
+  const NK = [0,6.42,-.05], neck = new T.Group(), hg = parts.head = new T.Group(); neck.name = 'neck'; neck.position.set(NK[0],NK[1],NK[2]); hg.scale.setScalar(1.04); hg.position.set(-NK[0], HY*(1-1.04)-NK[1], -NK[2]); neck.add(hg); top.add(neck);      // the head nods about the top of the neck
   const head = new T.Mesh(headGeo(), new T.ShaderMaterial({uniforms:{photo:{value:photo}, mask:{value:mask}, tone:{value:tex(new T.Texture(tc))}, skin:{value:SKIN}, hairDark:{value:new T.Vector3(hm[0]*.5,hm[1]*.48,hm[2]*.46)}, hairLight:{value:new T.Vector3(hm[0]*1.05,hm[1]*1.02,hm[2])}}, vertexShader:GL('head-vs'), fragmentShader:GL('glsl-light')+GL('head-fs')}));
   head.castShadow = true; hg.add(head);
   hg.add(new T.Mesh(hairGeo(pal, pix), new T.ShaderMaterial({side:T.DoubleSide, vertexShader:GL('hair-vs'), fragmentShader:GL('glsl-light')+GL('hair-fs')})));
@@ -280,13 +288,46 @@ const start = img => {
   // Chest logo, taken from the photo
   const lt = new T.CanvasTexture(canvas(256, g => { g.drawImage(img,328,422,76,68,0,0,256,229); const d = g.getImageData(0,0,256,256); for (let i = 0; i < d.data.length; i += 4) d.data[i+3] = Math.max(0, Math.min(255, (Math.max(d.data[i],d.data[i+1],d.data[i+2])-120)*4)); g.putImageData(d,0,0); })); lt.encoding = T.sRGBEncoding;
   const lg = new T.PlaneGeometry(.25,.25,8,8), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const X = .34+lp.getX(i), Y = 5.42+lp.getY(i), k = at(TORSO,Y); lp.setXYZ(i, X, Y, k[2]+k[4]*Math.pow(1-Math.pow(X/k[3],2.6),1/2.6)+.022); }
-  man.add(new T.Mesh(lg, new T.MeshBasicMaterial({map:lt, transparent:true})));
+  top.add(new T.Mesh(lg, new T.MeshBasicMaterial({map:lt, transparent:true})));
 };
 
-// ---------- the spot he stands on ----------
-const floor = new T.Mesh(new T.CircleGeometry(1.58,48), new T.ShadowMaterial({opacity:.2})); floor.rotation.x = -PI/2; floor.position.y = .004; floor.receiveShadow = true; rig.add(floor);
-{ const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128,128,8,128,128,126); r.addColorStop(0,'rgba(20,22,30,.5)'); r.addColorStop(1,'rgba(20,22,30,0)'); g.fillStyle = r; g.fillRect(0,0,256,256);
-  const s = new T.Mesh(new T.PlaneGeometry(2.9,2.5), new T.MeshBasicMaterial({map:new T.CanvasTexture(c), transparent:true, depthWrite:false})); s.rotation.x = -PI/2; s.position.y = .008; rig.add(s); }
-start(img);
-return {scene, rig, man, arms, neck:parts.neck};
+// ---------- hard hat ----------
+// (This file is the end of the olaHD function in ola-hd.js: make-hd.js adds it as it stands. It is for the show only; the 3D model page has no hat.)
+// A gold hard hat like the one the cartoon Olas wear. It sits across the forehead, a little wider than the head. The group named hat is what the show wobbles.
+const HAT_Y = HY+(YB-102)/PX, HAT = {rx:.42, rz:.525, h:.5};
+M.hat = std(0xbf8a12,.36,0);      // darker than it looks: under his lamps it comes out the gold of the cartoon hats
+const hat = () => { const hold = new T.Group(), g = new T.Group(); g.name = 'hat'; hold.position.set(0,HAT_Y,HZ-.03); hold.rotation.x = -.05; hold.add(g); parts.head.add(hold);
+  // The dome: a tube shaped ring by ring, so that the rings are evenly spaced over the curve, with three ribs running over the top from front to back
+  loft([[0,0,0,1,1],[1,0,0,1,1]], M.hat, {rings:40, seg:132, pow:2.12, parent:g, bend:p => { const th = p[1]*PI/2, k = Math.pow(Math.max(0,Math.cos(th)),.8), x = p[0]*HAT.rx*k, y = HAT.h*Math.pow(Math.sin(th),.86), z = p[2]*HAT.rz*k;
+      const n = new T.Vector3(x/(HAT.rx*HAT.rx), y/(HAT.h*HAT.h)+.15, z/(HAT.rz*HAT.rz)).normalize(), rib = (.02*G(x,.034) + .012*(G(x-.155,.026)+G(x+.155,.026)))*smooth(.04,.34,p[1]);
+      return [x+n.x*rib, y+n.y*rib, z+n.z*rib]; }});
+  // The brim: a rounded lip all round, drawn out into a peak at the front
+  loft([[-.022,0,0,HAT.rx+.03,HAT.rz+.03],[-.014,0,0,HAT.rx+.05,HAT.rz+.05],[-.002,0,0,HAT.rx+.056,HAT.rz+.056],[.008,0,0,HAT.rx+.048,HAT.rz+.048],[.014,0,0,HAT.rx+.02,HAT.rz+.02]], M.hat,
+    {rings:8, seg:132, pow:2.12, parent:g, bend:(p,a) => { const f = Math.pow(Math.max(0,Math.sin(a)),2.4); p[2] += .17*f; p[1] -= .03*f; return p; }});
+};
+
+// ---------- one scene, any number of figures ----------
+const spot = new T.Group();      // what each figure stands on: a disc that catches his shadow, and a soft dark patch under his feet
+{ const floor = new T.Mesh(new T.CircleGeometry(1.58,48), new T.ShadowMaterial({opacity:.2})); floor.rotation.x = -PI/2; floor.position.y = .004; floor.receiveShadow = true; spot.add(floor);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128,128,8,128,128,126); r.addColorStop(0,'rgba(20,22,30,.5)'); r.addColorStop(1,'rgba(20,22,30,0)'); g.fillStyle = r; g.fillRect(0,0,256,256);
+  const s = new T.Mesh(new T.PlaneGeometry(2.9,2.5), new T.MeshBasicMaterial({map:new T.CanvasTexture(c), transparent:true, depthWrite:false})); s.rotation.x = -PI/2; s.position.y = .008; spot.add(s); }
+start(img); hat();
+const rigs = [];
+// fit(): after the figures are placed, bring the lamps over them and stretch the key lamp's shadow map to cover them all
+const fit = () => { if (!rigs.length) return;
+  const xs = rigs.map(r => r.position.x), zs = rigs.map(r => r.position.z), cx = (Math.min(...xs)+Math.max(...xs))/2, cz = (Math.min(...zs)+Math.max(...zs))/2;
+  lamps.position.set(cx,0,cz);
+  const ax = new T.Vector3(), ay = new T.Vector3(), az = new T.Vector3(), p = new T.Vector3(), box = {l:1e9, r:-1e9, b:1e9, t:-1e9, n:1e9, f:-1e9};
+  new T.Matrix4().lookAt(key.position, key.target.position, new T.Vector3(0,1,0)).extractBasis(ax,ay,az);
+  for (const g of rigs) for (const dx of [-1.9,1.9]) for (const dz of [-1.9,1.9]) for (const y of [-.2,9.4]) { p.set(g.position.x-cx+dx, y, g.position.z-cz+dz).sub(key.position);
+    const X = p.dot(ax), Y = p.dot(ay), Z = -p.dot(az); box.l = Math.min(box.l,X); box.r = Math.max(box.r,X); box.b = Math.min(box.b,Y); box.t = Math.max(box.t,Y); box.n = Math.min(box.n,Z); box.f = Math.max(box.f,Z); }
+  Object.assign(key.shadow.camera, {left:box.l, right:box.r, bottom:box.b, top:box.t, near:Math.max(.5,box.n-1), far:box.f+1}); key.shadow.camera.updateProjectionMatrix();
+  const size = Math.max(box.r-box.l, box.t-box.b) > 13 ? 2048 : 1024;
+  if (key.shadow.mapSize.x !== size) { key.shadow.mapSize.set(size,size); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } };
+// add(): one more figure, with its joints by name. The first is the figure itself; the rest are copies that share its shapes and materials.
+const add = () => { const m = rigs.length ? man.clone() : man, rig = new T.Group(), part = n => m.getObjectByName(n); rig.add(m, spot.clone()); scene.add(rig); rigs.push(rig); fit();
+  return {rig, man:m, rest:REST, body:part('body'), neck:part('neck'), hat:part('hat'),
+    arms:[-1,1].map(s => ({s, upper:part('shoulder'+s), lower:part('elbow'+s)})),
+    legs:[-1,1].map(s => ({s, hip:part('hip'+s), knee:part('knee'+s), ankle:part('ankle'+s), foot:part('foot'+s)}))}; };
+return {scene, add, fit};
 };
