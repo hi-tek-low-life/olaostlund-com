@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <script src="switch.js"></script>
 <script>
-// One address, two lives: the anniversary show first, the business card after. The date lives in switch.js.
+// One address, two lives: the celebration show first, the business card after. The date lives in switch.js.
 // A phone that has watched the show to the end goes straight to the card. Add ?show to play it anyway, or ?card to skip it.
 { const q = new URLSearchParams(location.search); let seen = false; try { seen = localStorage.getItem('ola-show-done') === '1'; } catch {}
   const over = Date.now() >= Date.parse((window.OLA_SWITCH || {}).showEnds);          // false when no date is set
@@ -102,7 +102,7 @@ const cmds=['wobble','more','fast','music','dayoff'];cmds.forEach(i=>$(i).disabl
 const ready=new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=OLA_PHOTO});
 $('go').onclick=async()=>{await Promise.all([ready,document.fonts.load('30px "Bowlby One"'),document.fonts.load('30px VT323')].map(p=>p.catch(()=>0)));
   faces={front:front(),back:back(),card:face(card)};build();$('start').hidden=true;cmds.forEach(i=>$(i).disabled=false);
-  say('> Computer, load up Ola.','OK. Ola engaged.');toast('Happy anniversary, Ola!');boom(180);last=performance.now();requestAnimationFrame(frame)};
+  say('> Computer, load up Ola.','OK. Ola engaged.');toast('20 great years, Ola!');boom(180);last=performance.now();requestAnimationFrame(frame)};
 $('wobble').onclick=()=>{wob=1;say('> Give me a hat wobble.','OK. Wobbling to code.')};
 $('more').onclick=()=>{if(olas.length>=5){say('> Add another Ola.','DENIED. Exceeds maximum occupancy.');toast('Exceeds maximum occupancy');return}build();say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
 $('fast').onclick=()=>{speed=speed>8?1.25:speed*1.8;say('> Faster.',speed===1.25?'Ola has been asked to slow down.':'OK. This is not in the approved plans.')};
