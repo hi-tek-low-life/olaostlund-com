@@ -107,13 +107,14 @@ $('wobble').onclick=()=>{wob=1;say('> Give me a hat wobble.','OK. Wobbling to co
 $('more').onclick=()=>{if(olas.length>=5){say('> Add another Ola.','DENIED. Exceeds maximum occupancy.');toast('Exceeds maximum occupancy');return}build();say('> Add another Ola.',olas.length+' Olas. All certified.');boom(60)};
 $('fast').onclick=()=>{speed=speed>8?1.25:speed*1.8;say('> Faster.',speed===1.25?'Ola has been asked to slow down.':'OK. This is not in the approved plans.')};
 const no=['ERROR. Ola does not know how to do that.','ERROR. Ola is checking your ceiling tiles.','ERROR. Day off failed inspection.'],ask=['Give Ola the day off (try again)','Give Ola the day off (please)','Give Ola the day off (we insist)'];let tries=0;
-$('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearInterval(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);setTimeout(()=>$('fade').classList.add('on'),2000);setTimeout(()=>{location.href='mix.html#from-camp'},3900);return}
+$('dayoff').onclick=()=>{if(tries>=no.length){cmds.forEach(i=>$(i).disabled=true);if(loop){clearTimeout(loop);loop=0}say('> Give Ola the day off. We insist.','OK. Fine. Day off approved.');toast('Day off approved');speed=9;bye=.01;boom(220);setTimeout(()=>$('fade').classList.add('on'),2000);setTimeout(()=>{location.href='mix.html#from-camp'},3900);return}
   const m=no[tries];$('dayoff').textContent=ask[tries++];say('> Give Ola the day off.',m);toast(m);wob=1;speed=Math.min(speed*1.25,9);boom(120)};
 let ac,loop,step=0;const note=(f,d,type,v,to)=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)};
-$('music').onclick=()=>{if(loop){clearInterval(loop);loop=0;$('music').textContent='Music';say('> Stop the music.','OK. Ola hears it anyway.');return}
+$('music').onclick=()=>{if(loop){clearTimeout(loop);loop=0;$('music').textContent='Music';say('> Stop the music.','OK. Ola hears it anyway.');return}
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{say('> Music.','ERROR. No sound card.');return}
   const bass=[55,55,110,55,65.4,65.4,130.8,65.4,73.4,73.4,146.8,73.4,82.4,82.4,98,82.4],lead=[440,0,523,0,0,659,0,523,587,0,440,0,0,494,523,587];
-  loop=setInterval(()=>{const i=step++%16;if(i%4===0)note(140,.16,'sine',.5,45);note(bass[i],.13,'sawtooth',.1);if(lead[i])note(lead[i],.16,'square',.045);if(i%4===2)note(7000,.03,'square',.02)},125);
+  // The music keeps time with the dancing, so it speeds up whenever Ola does (up to three times the starting tempo)
+  const beat=()=>{const k=Math.min(3,(.8+speed*.35)/1.2375),i=step++%16;if(i%4===0)note(140,.16/k,'sine',.5,45);note(bass[i],.13/k,'sawtooth',.1);if(lead[i])note(lead[i],.16/k,'square',.045);if(i%4===2)note(7000,.03,'square',.02);loop=setTimeout(beat,125/k)};beat();
   $('music').textContent='Stop music';say('> Music.','OK. Smooth jazz not found. Playing this.')};
 new ResizeObserver(layout).observe($('scene'));
 }</script></body></html>
