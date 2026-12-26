@@ -21,15 +21,16 @@ body{margin:0;overflow:hidden;background:#008080;color:#000;font:22px/1.15 VT323
 #word{position:absolute;inset:3% 0 auto;text-align:center;font:clamp(70px,22vw,190px)/.9 "Bowlby One",Impact,sans-serif;color:#ff0;text-shadow:3px 3px 0 #f60,6px 6px 0 #f00,9px 9px 0 #808,12px 12px 0 #206;transform:skewY(-5deg)}
 canvas.three{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}
 #toast{position:absolute;left:0;right:0;bottom:10px;margin:auto;width:fit-content;max-width:94%;padding:4px 12px;background:#ff0;border:3px solid #000;text-align:center;font-size:24px}
-#start{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#3f3;padding:20px;text-align:center;font-size:28px}#start[hidden]{display:none}#start div{display:grid;gap:22px;justify-items:center}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#3f3;padding:20px;text-align:center;font-size:28px}#start[hidden]{display:none}#start div{display:grid;gap:22px;justify-items:center}#start a{color:#3f3;font-size:22px;padding:8px}#start a:focus-visible{outline:2px dotted #3f3;outline-offset:0}
 #log{height:78px;font-size:min(22px,calc((100vw - 58px)/16.8 - 1.25px));overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;background:#000;color:#3f3;padding:5px 10px;border:3px inset #fff;margin:3px 0}#log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmd{display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 button{min-height:46px;padding:4px 8px;background:#c3c3c3;border:3px outset #fff;color:#000;font:22px/1 VT323,monospace;cursor:pointer}button:active{border-style:inset}button:disabled{color:#666}
 #fade{position:fixed;inset:0;z-index:120;background:#2f0412;opacity:0;pointer-events:none;transition:opacity 1.6s}#fade.on{opacity:1}
 #dayoff{background:#ff0;grid-column:1/-1}#start button{font-size:28px;padding:12px 22px}:focus-visible{outline:2px dotted #000;outline-offset:-7px}
+@media (max-height:620px),(max-width:339px){#start{font-size:20px;padding:10px}#start div{gap:8px}#start button{font-size:20px;padding:6px 14px}#start a{font-size:20px;padding:4px}}      /* on a small screen the start panel is short, so its three lines are set smaller to fit */
 </style></head><body><div id="fade"></div><div class="win"><div class="bar">OLA.EXE</div>
 <div id="scene"><div id="word" aria-hidden="true">OLA</div><div id="toast" hidden></div>
-<div id="start"><div><span>HALLSTA MAINFRAME READY</span><button id="go">"Computer, load up Ola."</button></div></div></div>
+<div id="start"><div><span>HALLSTA MAINFRAME READY</span><button id="go">"Computer, load up Ola."</button><a id="skip" href="card/">Skip to the card</a></div></div></div>
 <div id="log" role="log" aria-label="Computer"></div>
 <div class="cmd"><button id="wobble">Hat wobble</button><button id="more">Add another Ola</button><button id="fast">Faster</button><button id="music">Music</button><button id="dayoff">Give Ola the day off</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
